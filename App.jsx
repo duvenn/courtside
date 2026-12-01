@@ -1,6 +1,15 @@
-import React, { useEffect, useState } from "react";
-import PlayerModel from "./PlayerModel.jsx";
-import TestCourt3D from "./TestCourt3D.jsx";
+import React, { lazy, Suspense, useEffect, useState } from "react";
+
+const PlayerModel = lazy(() => import("./PlayerModel.jsx"));
+const TestCourt3D = lazy(() => import("./TestCourt3D.jsx"));
+
+function PlayerModelPreview(props) {
+  return (
+    <Suspense fallback={<div className="player-model player-model-loading" aria-hidden="true"><span/></div>}>
+      <PlayerModel {...props}/>
+    </Suspense>
+  );
+}
 import {
   Activity, CalendarDays, ChevronDown, Coins, Gamepad2, Lock,
   Menu, Shield, Trophy, UserRound, Users, X
@@ -59,7 +68,7 @@ function ModeTile({ mode, onSelect, player }) {
     <div className={"mode-art art-" + mode.art}>
       <span className="mode-index">{mode.id}</span>
       <div className="mode-illustration">
-        {mode.art === "career" && <PlayerModel compact skinTone={player.skinTone} jerseyNumber={player.jerseyNumber} hairColor={player.hairColor} hairStyle={player.hairStyle} jerseyColor={player.jerseyColor} shortsColor={player.shortsColor} shoeColor={player.shoeColor} sockColor={player.sockColor}/>}
+        {mode.art === "career" && <PlayerModelPreview compact skinTone={player.skinTone} jerseyNumber={player.jerseyNumber} hairColor={player.hairColor} hairStyle={player.hairStyle} jerseyColor={player.jerseyColor} shortsColor={player.shortsColor} shoeColor={player.shoeColor} sockColor={player.sockColor}/>}
         {mode.art === "team" && <><i/><i/><i/><i/><i/></>}
         {mode.art === "season" && <><Trophy size={51}/><i/></>}
         {mode.art === "play" && <><i className="art-ball"/><i className="art-court"/></>}
@@ -111,7 +120,9 @@ function App() {
     setPlayer(profile.player); setDraftName(""); setDraftPosition("PG"); setDraftSkinTone("#805640"); setDraftHairColor("#171514"); setDraftHairStyle("short-curls"); setDraftJerseyNumber("23"); setDraftJerseyColor("#b92f32"); setDraftShortsColor("#171c22"); setDraftShoeColor("#f3f1eb"); setProfileOpen(false); setCareerOpen(true);
   };
 
-  return courtOpen ? <TestCourt3D player={player} onExit={() => setCourtOpen(false)}/> : <div className="game-shell">
+  return courtOpen
+    ? <Suspense fallback={<div className="court3d-loading"><b>COURTSIDE</b><span>LOADING PRACTICE COURT</span></div>}><TestCourt3D player={player} onExit={() => setCourtOpen(false)}/></Suspense>
+    : <div className="game-shell">
     <header className="game-header">
       <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">
         {menuOpen ? <X size={20}/> : <Menu size={20}/>}
@@ -155,7 +166,7 @@ function App() {
           <div className="arena-rafters"/>
           <div className="arena-crowd"/>
           <div className="court-floor"><i/><i/><i/><b/></div>
-          <div className="hero-player"><PlayerModel skinTone={player.skinTone} jerseyNumber={player.jerseyNumber} hairColor={player.hairColor} hairStyle={player.hairStyle} jerseyColor={player.jerseyColor} shortsColor={player.shortsColor} shoeColor={player.shoeColor} sockColor={player.sockColor}/></div>
+          <div className="hero-player"><PlayerModelPreview skinTone={player.skinTone} jerseyNumber={player.jerseyNumber} hairColor={player.hairColor} hairStyle={player.hairStyle} jerseyColor={player.jerseyColor} shortsColor={player.shortsColor} shoeColor={player.shoeColor} sockColor={player.sockColor}/></div>
           <div className="stage-player-tag"><b>{player.jerseyNumber}</b><span>THE NEXT<br/>CLASS</span></div>
           <div className="stage-number">01</div>
         </div>
@@ -174,7 +185,7 @@ function App() {
         <div className="player-slot-panel">
           <div className="panel-topline"><span>PLAYER PROFILE</span><span>SLOT 01 <i/></span></div>
           <div className="player-slot-content">
-            <div className="slot-portrait"><PlayerModel compact skinTone={player.skinTone} jerseyNumber={player.jerseyNumber} hairColor={player.hairColor} hairStyle={player.hairStyle} jerseyColor={player.jerseyColor} shortsColor={player.shortsColor} shoeColor={player.shoeColor} sockColor={player.sockColor}/><b>{player.position}</b></div>
+            <div className="slot-portrait"><PlayerModelPreview compact skinTone={player.skinTone} jerseyNumber={player.jerseyNumber} hairColor={player.hairColor} hairStyle={player.hairStyle} jerseyColor={player.jerseyColor} shortsColor={player.shortsColor} shoeColor={player.shoeColor} sockColor={player.sockColor}/><b>{player.position}</b></div>
             <div className="slot-details">
               <span className="slot-label">CURRENT PLAYER</span>
               <h3>{player.name}</h3>
@@ -221,7 +232,7 @@ function App() {
             <div className="career-field"><span>SHORTS</span><div className="kit-color-options">{[{value:"#171c22",label:"BLACK"},{value:"#dddddc",label:"WHITE"},{value:"#702528",label:"BURGUNDY"},{value:"#213a65",label:"NAVY"}].map(color => <button type="button" key={color.value} aria-label={color.label} title={color.label} className={draftShortsColor === color.value ? "kit-color-option selected" : "kit-color-option"} style={{backgroundColor:color.value}} onClick={() => setDraftShortsColor(color.value)}/>)}</div></div>
             <div className="career-field"><span>SHOES</span><div className="kit-color-options">{[{value:"#f3f1eb",label:"OFF WHITE"},{value:"#222326",label:"BLACK"},{value:"#c73632",label:"RED"},{value:"#2860af",label:"BLUE"},{value:"#cc8baa",label:"PINK"}].map(color => <button type="button" key={color.value} aria-label={color.label} title={color.label} className={draftShoeColor === color.value ? "kit-color-option selected" : "kit-color-option"} style={{backgroundColor:color.value}} onClick={() => setDraftShoeColor(color.value)}/>)}</div></div>
           </div>
-          <div className="career-preview"><div className="career-preview-player"><PlayerModel compact skinTone={draftSkinTone} jerseyNumber={draftJerseyNumber} hairColor={draftHairColor} hairStyle={draftHairStyle} jerseyColor={draftJerseyColor} shortsColor={draftShortsColor} shoeColor={draftShoeColor}/></div><div><span>ROOKIE PROSPECT</span><b>{draftPosition} · 68 OVR</b><small>READY TO MAKE A NAME</small></div><strong>{draftJerseyNumber}</strong></div>
+          <div className="career-preview"><div className="career-preview-player"><PlayerModelPreview compact skinTone={draftSkinTone} jerseyNumber={draftJerseyNumber} hairColor={draftHairColor} hairStyle={draftHairStyle} jerseyColor={draftJerseyColor} shortsColor={draftShortsColor} shoeColor={draftShoeColor}/></div><div><span>ROOKIE PROSPECT</span><b>{draftPosition} · 68 OVR</b><small>READY TO MAKE A NAME</small></div><strong>{draftJerseyNumber}</strong></div>
           <button className="career-submit" type="submit">CREATE PLAYER <span>↗</span></button>
         </form>
         <div className="career-modal-foot"><span>PROFILE {savedProfiles.profiles.findIndex(p => p.id === savedProfiles.activeId) + 1} · SAVED ON THIS DEVICE</span><span>CS / MYCAREER 001</span></div>
