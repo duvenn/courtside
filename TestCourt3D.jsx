@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { addPlayerAppearance } from "./playerAppearance.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const MODEL_URL = "/models/courtside-player.glb";
@@ -278,21 +279,7 @@ export default function TestCourt3D({ player, onExit }) {
         const mats=Array.isArray(o.material)?o.material:[o.material];
         mats.forEach(m=>{if(m.color)m.color.set(player.skinTone||"#805640");m.roughness=.82;m.metalness=0;});
       });
-      // Simple game uniform layered onto the imported rig.
-      const uniform=new THREE.Group();
-      const red=new THREE.MeshStandardMaterial({color:0xb92f32,roughness:.7});
-      const dark=new THREE.MeshStandardMaterial({color:0x171c22,roughness:.8});
-      const white=new THREE.MeshStandardMaterial({color:0xf1e8dc,roughness:.6});
-      const jersey=new THREE.Mesh(new THREE.CylinderGeometry(.245,.22,.66,32,1,true),red);
-      jersey.position.y=1.17;uniform.add(jersey);
-      const shorts=new THREE.Mesh(new THREE.CylinderGeometry(.23,.22,.36,32,1,true),dark);
-      shorts.position.y=.64;uniform.add(shorts);
-      const trim=new THREE.Mesh(new THREE.TorusGeometry(.225,.012,8,40),white);trim.rotation.x=Math.PI/2;trim.position.y=.84;uniform.add(trim);
-      const canvas=document.createElement("canvas");canvas.width=128;canvas.height=128;
-      const ctx=canvas.getContext("2d");ctx.fillStyle="#f7f1e8";ctx.font="900 94px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(player.jerseyNumber||23),64,66);
-      const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-      const number=new THREE.Mesh(new THREE.PlaneGeometry(.19,.23),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
-      number.position.set(0,1.18,.249);uniform.add(number);rig.add(uniform);
+      addPlayerAppearance(rig, { skinTone: player.skinTone, jerseyNumber: player.jerseyNumber, showBall: false });
       playerGroup.add(rig);
       clips=gltf.animations||[];
       rig.traverse(o=>{
