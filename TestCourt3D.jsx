@@ -306,7 +306,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,gatherApproachSpeed:0,gatherStridePhase:0,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,gatherApproachSpeed:0,gatherStridePhase:0,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,netKickX:0,netKickZ:0,netContact:false,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -440,6 +440,7 @@ export default function TestCourt3D({ player, onExit }) {
       state.shotTime=0;
       state.shotKind=kind;
       state.shotScored=false;
+      state.netContact=false;
       state.shotQuality=quality;
       state.previousBallY=start.y;
       state.ballOwned=false;
@@ -913,6 +914,21 @@ export default function TestCourt3D({ player, onExit }) {
           setAction(points + " POINTS · CLEAN THROUGH THE NET");
         }
 
+        // The net is a physical pass-through zone below the rim. Touching
+        // the hanging cloth kicks the woven mesh in the ball's travel direction
+        // and trims velocity without turning a clean make into a forced bounce.
+        if(!state.netContact&&ball.position.y<2.94&&ball.position.y>2.50){
+          const netRadius=THREE.MathUtils.lerp(.21,.12,THREE.MathUtils.clamp((2.94-ball.position.y)/.44,0,1));
+          const radialToNet=Math.hypot(ball.position.x,ball.position.z-hoopZ);
+          if(radialToNet+0.12>netRadius&&radialToNet<.34){
+            state.netContact=true;
+            state.netPulse=Math.max(state.netPulse,.82);
+            state.netKickX=THREE.MathUtils.clamp(state.ballVelocity.x/12,-1,1);
+            state.netKickZ=THREE.MathUtils.clamp(state.ballVelocity.z/12,-1,1);
+            state.ballVelocity.multiplyScalar(.965);
+          }
+        }
+
         const boardZ=state.attackDirection*13.03;
         const crossedBoard=(previous.z-boardZ)*state.attackDirection<0&&(ball.position.z-boardZ)*state.attackDirection>=0;
         if(state.shotKind!=="pass"&&!state.shotScored&&crossedBoard&&Math.abs(ball.position.x)<.92&&ball.position.y>3.0&&ball.position.y<4.08){
@@ -1011,13 +1027,18 @@ export default function TestCourt3D({ player, onExit }) {
         }
       }
 
-      state.netPulse=Math.max(0,state.netPulse-dt*2.6);
+      state.netPulse=Math.max(0,state.netPulse-dt*2.25);
+      state.netKickX*=Math.exp(-4.8*dt);
+      state.netKickZ*=Math.exp(-4.8*dt);
       (court.userData.hoops||[]).forEach((hoop,i)=>{
-        if(hoop.userData.netGroup){
-          const pulse=state.netPulse;
-          hoop.userData.netGroup.rotation.z=Math.sin(t*8+i)*pulse*.11;
-          hoop.userData.netGroup.scale.y=1+pulse*.09;
-        }
+        const net=hoop.userData.netGroup;
+        if(!net)return;
+        const pulse=state.netPulse;
+        const wave=Math.sin(t*10+i)*pulse;
+        net.rotation.z=wave*.075+state.netKickX*pulse*.19;
+        net.rotation.x=Math.cos(t*8+i*.7)*pulse*.04+state.netKickZ*pulse*.10;
+        net.position.x=state.netKickX*pulse*.025;
+        net.scale.y=1+pulse*.055;
       });
       // 2K Low-style baseline camera: fixed court axis, tracks the ball-handler,
       // and auto-flips only when the player commits to attacking the opposite end.
