@@ -251,6 +251,7 @@ export default function TestCourt3D({ player, onExit }) {
   const [help,setHelp]=useState(true);
   const [renderError,setRenderError]=useState("");
   const [shotMeter,setShotMeter]=useState(0);
+  const [shotTempo,setShotTempo]=useState(100);
   const [score,setScore]=useState(0);
   const [shotResult,setShotResult]=useState("");
   const [adrenaline,setAdrenaline]=useState(100);
@@ -305,7 +306,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,gatherApproachSpeed:0,gatherStridePhase:0,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -374,6 +375,9 @@ export default function TestCourt3D({ player, onExit }) {
       state.isChargingShot=true;
       state.shotKind=kind;
       state.chargeStart=clock.elapsedTime;
+      state.gatherApproachSpeed=Math.hypot(state.vx,state.vz);
+      state.gatherStridePhase=clock.elapsedTime*(state.sprint||down.has("shift")?12:8.4);
+      setShotTempo(0);
       state.pose="gather";
       state.poseTime=0;
       setAction(kind==="layup"?"GATHERING · FINISH":"GATHERING · RELEASE TO SHOOT");
@@ -403,13 +407,26 @@ export default function TestCourt3D({ player, onExit }) {
       let target;
       let flightTime;
       let quality=1;
+      let timingQuality=1;
+      let tempoQuality=1;
       if(kind==="pass"){
         target=start.clone().addScaledVector(forward,8.8);
         target.y=1.25;
         flightTime=.62;
+        setShotTempo(100);
       }else{
+        // Courtside's two-part release model: hold duration controls timing,
+        // while approach pace + foot-plant phase control shot tempo. They are
+        // independent so a perfectly-timed release can still be off-balance.
         const idealRelease=.66;
-        quality=THREE.MathUtils.clamp(1-Math.abs(charge-idealRelease)*1.5,.42,1);
+        timingQuality=THREE.MathUtils.clamp(1-Math.abs(charge-idealRelease)*1.5,.42,1);
+        const approach=state.gatherApproachSpeed;
+        const idealApproach=kind==="layup"?4.0:(approach>.85?2.25:.20);
+        const approachQuality=THREE.MathUtils.clamp(1-Math.abs(approach-idealApproach)/7.5,.58,1);
+        const plantQuality=1-Math.abs(Math.sin(state.gatherStridePhase))*.07;
+        tempoQuality=THREE.MathUtils.clamp(approachQuality*plantQuality,.55,1);
+        quality=timingQuality*tempoQuality;
+        setShotTempo(Math.round(tempoQuality*100));
         const distance=Math.hypot(state.x,state.z-state.attackDirection*12.72);
         const aimError=(1-quality)*.54;
         target=new THREE.Vector3(state.handSide*aimError,3.02,state.attackDirection*12.72);
@@ -426,8 +443,8 @@ export default function TestCourt3D({ player, onExit }) {
       state.ballOwned=false;
       state.isChargingShot=false;
       state.shotCharge=0;
-      setAction(kind==="pass"?"PASS RELEASE":quality>.94?"PERFECT RELEASE":quality>.78?"GOOD RELEASE":"EARLY / LATE RELEASE");
-      if(kind!=="pass")setStatus(quality>.94?"GREEN":"SHOT");
+      setAction(kind==="pass"?"PASS RELEASE":quality>.92?"GREEN RELEASE · ON TEMPO":tempoQuality<.72?"OFF-TEMPO RELEASE":quality>.76?"GOOD RELEASE":"EARLY / LATE RELEASE");
+      if(kind!=="pass")setStatus(quality>.92?"GREEN":tempoQuality<.72?"OFF TEMPO":"SHOT");
       state.ballVelocity.set(
         (target.x-start.x)/flightTime,
         (target.y-start.y+4.905*flightTime*flightTime)/flightTime,
@@ -1112,7 +1129,11 @@ export default function TestCourt3D({ player, onExit }) {
       <div className="court3d-readout"><b>{status}</b><span>{action}</span></div>
       <button className="court3d-help-toggle" onClick={()=>setHelp(v=>!v)}>CONTROLS {help?"−":"+"}</button>
     </div>
-    <div className="court3d-shot-meter" data-result={shotResult}><div className="court3d-shot-meter-head"><span>RELEASE TIMING</span><b>{shotResult||"HOLD · RELEASE"}</b></div><div className="court3d-shot-meter-track"><i style={{width:`${Math.round(shotMeter*100)}%`}}/><span/></div></div>
+    <div className="court3d-shot-meter" data-result={shotResult}>
+      <div className="court3d-shot-meter-head"><span>RELEASE TIMING</span><b>{shotResult||"HOLD · RELEASE"}</b></div>
+      <div className="court3d-shot-meter-track"><i style={{width:`${Math.round(shotMeter*100)}%`}}/><span/></div>
+      <div className="court3d-tempo-meter"><span>SHOT TEMPO</span><i><b style={{width:`${shotTempo}%`}}/></i><strong>{shotTempo}%</strong></div>
+    </div>
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
     {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HESI · CROSS · TWEEN</span><span><b>X</b> STEPBACK · XX SNATCH</span><span><b>V / VV</b> SPIN · CURRY SLIDE · SHAMMGOD</span><span><b>G</b> QUICK PROTECT</span><span><b>H</b> SWITCH HAND · HOLD E</span><span><b>F</b> FINISH · Q PASS</span></div>}
