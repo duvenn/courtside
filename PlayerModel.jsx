@@ -186,6 +186,60 @@ function addBasketballUniform(player, jerseyNumber = "23") {
   ballHolder.add(ball);
 }
 
+
+function createCourtsideIdle(player) {
+  const rig = {};
+  const base = new Map();
+  const findBone = (key, pattern) => {
+    player.traverse((node) => {
+      if (node.isBone && pattern.test(node.name)) {
+        rig[key] = node;
+        base.set(node, node.rotation.clone());
+      }
+    });
+  };
+  findBone("hips", /hips|pelvis/i);
+  findBone("spine", /spine1|spine_01|spine$/i);
+  findBone("chest", /spine2|spine_02|chest/i);
+  findBone("neck", /neck/i);
+  findBone("head", /head$/i);
+  findBone("leftShoulder", /leftshoulder|left_clavicle/i);
+  findBone("rightShoulder", /rightshoulder|right_clavicle/i);
+  findBone("leftArm", /leftarm$/i);
+  findBone("rightArm", /rightarm$/i);
+  findBone("leftForeArm", /leftforearm/i);
+  findBone("rightForeArm", /rightforearm/i);
+  findBone("leftUpLeg", /leftupleg|leftthigh/i);
+  findBone("rightUpLeg", /rightupleg|rightthigh/i);
+
+  return (time) => {
+    const t = time;
+    const breath = Math.sin(t * 1.35);
+    const settle = Math.sin(t * 0.72 + 0.8);
+    const sway = Math.sin(t * 0.82);
+    const set = (key, x = 0, y = 0, z = 0) => {
+      const bone = rig[key];
+      if (!bone) return;
+      const original = base.get(bone);
+      bone.rotation.set(original.x + x, original.y + y, original.z + z);
+    };
+    // Low-amplitude, asynchronous movement: a calm athlete waiting for play to resume.
+    set("hips", 0.012 * settle, 0.018 * sway, 0.014 * sway);
+    set("spine", 0.018 * breath, 0.012 * sway, -0.018 * sway);
+    set("chest", -0.012 * breath, 0.008 * sway, -0.012 * sway);
+    set("neck", 0.008 * Math.sin(t * 0.48), 0.012 * Math.sin(t * 0.39), 0.006 * sway);
+    set("head", 0.009 * Math.sin(t * 0.52 + 0.4), -0.012 * Math.sin(t * 0.34), 0.006 * sway);
+    set("leftShoulder", 0.012 * breath, 0, -0.012 * settle);
+    set("rightShoulder", -0.012 * breath, 0, 0.012 * settle);
+    set("leftArm", 0.018 * sway, 0.012 * settle, -0.014 * sway);
+    set("rightArm", -0.016 * sway, -0.01 * settle, 0.012 * sway);
+    set("leftForeArm", -0.012 * Math.max(0, breath), 0, 0.008 * sway);
+    set("rightForeArm", 0.014 * Math.max(0, -breath), 0, -0.008 * sway);
+    set("leftUpLeg", 0.008 * settle, 0, 0.006 * sway);
+    set("rightUpLeg", -0.008 * settle, 0, -0.006 * sway);
+  };
+}
+
 export default function PlayerModel({ compact = false, skinTone = "#805640", jerseyNumber = "23" }) {
   const host = useRef(null);
 
@@ -196,7 +250,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
     let disposed = false;
     let frame = 0;
     let player = null;
-    let mixer = null;
+    let animateRig = null;
     const clock = new THREE.Clock();
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(compact ? 29 : 32, 1, 0.1, 100);
@@ -290,14 +344,8 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         });
         addBasketballUniform(player, jerseyNumber);
         scene.add(player);
-        mixer = new THREE.AnimationMixer(player);
-        const idle = gltf.animations.find((clip) => /idle/i.test(clip.name)) || gltf.animations[0];
-        if (idle) {
-          const action = mixer.clipAction(idle);
-          action.reset();
-          action.setLoop(THREE.LoopRepeat);
-          action.play();
-        }
+        // Courtside-authored procedural idle. This is our own animation layer, not a premade clip.
+        animateRig = createCourtsideIdle(player);
       },
       undefined,
       (error) => {
@@ -307,8 +355,12 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
 
     const render = () => {
       const delta = Math.min(clock.getDelta(), 0.05);
-      if (mixer) mixer.update(delta);
-      if (player === fallbackPlayer) player.rotation.y = Math.sin(performance.now() * 0.00025) * 0.035;
+      const elapsed = clock.elapsedTime;
+      if (animateRig) animateRig(elapsed);
+      if (player === fallbackPlayer) {
+        player.rotation.y = Math.sin(elapsed * 0.32) * 0.018;
+        player.position.y = Math.sin(elapsed * 1.35) * 0.012;
+      }
       renderer.render(scene, camera);
       frame = requestAnimationFrame(render);
     };
