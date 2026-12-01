@@ -216,7 +216,7 @@ export default function TestCourt3D({ player, onExit }) {
   useEffect(()=>{
     const host=mountRef.current;
     if(!host) return;
-    let disposed=false, raf=0, mixer=null, activeAction=null, playerRoot=null, rig=null, clips=[], lastStatus="", bones=[];
+    let disposed=false, raf=0, mixer=null, activeAction=null, playerRoot=null, rig=null, clips=[], lastStatus="", bones=[], leftHandBone=null, rightHandBone=null;
     const clock=new THREE.Clock();
     const scene=new THREE.Scene();
     scene.background=new THREE.Color(0x101923);
@@ -253,7 +253,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.05,8,16),new THREE.MeshStandardMaterial({color:player.skinTone||0x805640,roughness:.8}));
     fallback.position.y=1.05; fallback.castShadow=true; playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:0,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:0,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -295,7 +295,13 @@ export default function TestCourt3D({ player, onExit }) {
       number.position.set(0,1.18,.249);uniform.add(number);rig.add(uniform);
       playerGroup.add(rig);
       clips=gltf.animations||[];
-      rig.traverse(o=>{if(o.isBone && /spine|chest|upperarm|arm|forearm|hand|shoulder|neck|head/i.test(o.name)) bones.push({bone:o,name:o.name.toLowerCase(),base:o.rotation.clone()});});
+      rig.traverse(o=>{
+        if(!o.isBone)return;
+        const boneName=o.name.toLowerCase();
+        if(/right.?hand|hand.?r$/.test(boneName))rightHandBone=o;
+        if(/left.?hand|hand.?l$/.test(boneName))leftHandBone=o;
+        if(/spine|chest|upperarm|arm|forearm|hand|shoulder|neck|head/i.test(o.name))bones.push({bone:o,name:boneName,base:o.rotation.clone()});
+      });
       if(clips.length){
         mixer=new THREE.AnimationMixer(rig);
         const idle=gltf.animations.find(c=>/idle|standing/i.test(c.name))||gltf.animations[0];
@@ -304,17 +310,53 @@ export default function TestCourt3D({ player, onExit }) {
     },undefined,err=>console.warn("Player model failed to load in test court",err));
 
     const down=new Set();
+    const launchBall=(kind)=>{
+      if(!state.ballOwned||state.shot)return;
+      const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
+      const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+      const start=new THREE.Vector3(state.x,kind==="layup"?1.65:1.42,state.z)
+        .addScaledVector(right,.42*state.handSide)
+        .addScaledVector(forward,.2);
+      let target;
+      let flightTime;
+      if(kind==="pass"){
+        target=start.clone().addScaledVector(forward,9.5);
+        target.y=1.35;flightTime=.72;
+      }else{
+        target=new THREE.Vector3(0,3.05,state.attackDirection*12.72);
+        const distance=Math.hypot(target.x-start.x,target.z-start.z);
+        flightTime=THREE.MathUtils.clamp(distance/(kind==="layup"?8.4:9),.58,1.32);
+      }
+      state.pose=kind==="shoot"?"shoot":kind;state.poseTime=0;
+      state.shot=true;state.shotTime=0;state.ballOwned=false;
+      state.ballVelocity.set(
+        (target.x-start.x)/flightTime,
+        (target.y-start.y+4.905*flightTime*flightTime)/flightTime,
+        (target.z-start.z)/flightTime
+      );
+      ball.position.copy(start);
+      setAction(kind==="shoot"?"JUMP SHOT":kind.toUpperCase());
+    };
     const keyDown=e=>{
       const key=e.key.toLowerCase();
       if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(key))e.preventDefault();
       const movementKeys=["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"];
       if(movementKeys.includes(key)&&![...down].some(k=>movementKeys.includes(k)))state.inputYaw=state.cameraYaw;
+      if(down.has(key))return;
       down.add(key);
-      if(key===" "){state.dribble=!state.dribble;state.pose=state.dribble?"dribble":"idle";state.poseTime=0;setAction(state.dribble?"DRIBBLING":"IDLE");}
-      if(key==="e"&&!state.shot){state.pose="shoot";state.poseTime=0;state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(-Math.sin(state.heading)*8.5,5.4,-Math.cos(state.heading)*8.5);setAction("JUMP SHOT");}
-      if(key==="q"&&state.ballOwned){state.pose="pass";state.poseTime=0;state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(-Math.sin(state.heading)*10,3.2,-Math.cos(state.heading)*10);setAction("PASS");}
-      if(key==="f"&&state.ballOwned){state.pose="layup";state.poseTime=0;state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(-Math.sin(state.heading)*7.5,6.5,-Math.cos(state.heading)*7.5);setAction("LAYUP");}
-      if(key==="j"){state.heading+=.85;state.pose="cross";state.poseTime=0;setAction("CROSSOVER");}
+      if(key===" "){
+        state.dribbleMode=!state.dribbleMode;
+        if(state.ballOwned&&!state.dribbleMode)state.pose="idle";
+        setAction(state.dribbleMode?"CONTROLLED DRIBBLE":"BALL GATHERED");
+      }
+      if(key==="e")launchBall("shoot");
+      if(key==="q")launchBall("pass");
+      if(key==="f")launchBall("layup");
+      if(key==="j"&&state.ballOwned&&state.crossTimer<=0){
+        state.crossFrom=state.handSide;state.crossTo=-state.handSide;
+        state.crossTimer=.46;state.pose="cross";state.poseTime=0;
+        setAction("CROSSOVER");
+      }
       if(key==="h")setHelp(v=>!v);
     };
     const keyUp=e=>{
@@ -334,6 +376,10 @@ export default function TestCourt3D({ player, onExit }) {
       const sideways=(down.has("d")||down.has("arrowright")?1:0)-(down.has("a")||down.has("arrowleft")?1:0)+state.moveX;
       const moving=Math.hypot(forward,sideways)>.05;
       const sprint=down.has("shift")||state.sprint;
+      const wasDribbling=state.dribble;
+      state.dribble=state.ballOwned&&(moving||state.dribbleMode);
+      if(state.dribble&&!wasDribbling&&state.pose==="idle")state.pose="dribble";
+      if(!state.dribble&&wasDribbling&&state.pose==="dribble")state.pose="idle";
       const speed=sprint?7.3:4.5;
       const len=Math.hypot(sideways,forward)||1;
       const inputRightX=Math.cos(state.inputYaw),inputRightZ=-Math.sin(state.inputYaw);
@@ -381,20 +427,40 @@ export default function TestCourt3D({ player, onExit }) {
           }
           if(/head|neck/.test(name)&&moving)bone.rotation.y+=Math.sin(t*2)*.035;
         });
-        if(["shoot","layup","pass","cross"].includes(state.pose)&&state.poseTime>.85){state.pose=state.dribble?"dribble":"idle";state.poseTime=0;}
+        if(state.crossTimer>0){
+          state.crossTimer=Math.max(0,state.crossTimer-dt);
+          if(state.crossTimer===0){state.handSide=state.crossTo;state.pose=state.dribble?"dribble":"idle";state.poseTime=0;}
+        }
+        if(["shoot","layup","pass"].includes(state.pose)&&state.poseTime>.72){state.pose=state.dribble?"dribble":"idle";state.poseTime=0;}
       }
       if(state.ballOwned){
-        const bounce=state.dribble?Math.abs(Math.sin(t*8))*.72:0;
-        const side=state.dribble?.58:.38;
-        ball.position.set(state.x+Math.cos(state.heading)*side, state.dribble?.28+bounce:1.0, state.z+Math.sin(state.heading)*side);
-        ball.rotation.x+=dt*(state.dribble?8:1);
+        const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
+        const forwardBall=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+        const crossProgress=state.crossTimer>0?1-state.crossTimer/.46:1;
+        const crossEase=crossProgress*crossProgress*(3-2*crossProgress);
+        const activeSide=state.crossTimer>0
+          ?THREE.MathUtils.lerp(state.crossFrom,state.crossTo,crossEase)
+          :state.handSide;
+        const dribblePhase=t*(sprint?10.5:8.2)+(state.handSide<0?Math.PI:0);
+        const bounce=state.dribble?Math.abs(Math.sin(dribblePhase))*.78:0;
+        const ballSide=state.dribble?activeSide*.53:activeSide*.4;
+        const ballForward=state.dribble?.3:.24;
+        const ballHeight=state.dribble?.24+bounce:1.02;
+        ball.position.set(
+          state.x+right.x*ballSide+forwardBall.x*ballForward,
+          ballHeight,
+          state.z+right.z*ballSide+forwardBall.z*ballForward
+        );
+        if(state.crossTimer>0)ball.position.y=Math.min(ball.position.y,.72+Math.sin(crossProgress*Math.PI)*.16);
+        ball.rotation.x+=dt*(state.dribble?10:1.4);
+        ball.rotation.z+=dt*(state.dribble?2.3:0.35);
       } else if(state.shot){
         state.shotTime+=dt;
         ball.position.addScaledVector(state.ballVelocity,dt);
         state.ballVelocity.y-=9.8*dt;
         ball.rotation.x+=dt*8;
         if(ball.position.y<.24){ball.position.y=.24;state.ballVelocity.y=Math.abs(state.ballVelocity.y)*.48;state.ballVelocity.x*=.72;state.ballVelocity.z*=.72;}
-        if(state.shotTime>2.5){state.shot=false;state.ballOwned=true;state.ballVelocity.set(0,0,0);state.pose=state.dribble?"dribble":"idle";setAction("IDLE");}
+        if(state.shotTime>2.5){state.shot=false;state.ballOwned=true;state.dribble=false;state.dribbleMode=false;state.ballVelocity.set(0,0,0);state.pose="idle";state.handSide=1;setAction("REGAINED POSSESSION");}
       }
       // 2K Low-style baseline camera: fixed court axis, tracks the ball-handler,
       // and auto-flips only when the player commits to attacking the opposite end.
