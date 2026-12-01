@@ -295,3 +295,49 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 .slot-portrait .player-model { z-index: 1; }
 .slot-portrait > b { z-index: 3; }
 .art-career .player-model { opacity: .95; }
+
+
+/* MyCAREER first playable entry point */
+.mode-tile-active { cursor: pointer; border-color: rgba(220,58,55,.48); transition: transform .22s ease, border-color .22s ease, background .22s ease; }
+.mode-tile-active:hover { transform: translateY(-5px); border-color: #e14a46; }
+.mode-tile-active:focus-visible { outline: 2px solid #e14a46; outline-offset: 4px; }
+.mode-tile-active .mode-lock { color: #f1d6d1; }
+.mode-open-arrow { color: #e34a45; font-size: 24px; line-height: 1; }
+.career-overlay { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 22px; background: rgba(3,5,8,.84); backdrop-filter: blur(12px); overflow-y: auto; }
+.career-modal { position: relative; width: min(100%, 560px); padding: 25px 30px 20px; border: 1px solid rgba(255,255,255,.12); background: linear-gradient(145deg,#171b21 0%,#0d1015 70%); box-shadow: 0 28px 100px rgba(0,0,0,.58); }
+.career-modal-top,.career-modal-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#8d929a; font-size:9px; letter-spacing:1.7px; font-weight:800; }
+.career-modal-top button { display:grid; place-items:center; width:34px; height:34px; color:#c8cbd0; background:#242931; border:1px solid rgba(255,255,255,.09); cursor:pointer; }
+.career-modal-heading { padding:26px 0 20px; border-bottom:1px solid rgba(255,255,255,.09); }
+.career-modal-heading .section-eyebrow { color:#e14a46; font-size:9px; letter-spacing:2px; font-weight:800; }
+.career-modal-heading h2 { margin:10px 0 8px; color:#f5f3ef; font-size:clamp(37px,8vw,56px); line-height:.91; letter-spacing:-2.8px; font-weight:950; }
+.career-modal-heading h2 em { color:#e14a46; font-style:normal; }
+.career-modal-heading p { max-width:390px; margin:13px 0 0; color:#9298a1; font-size:12px; line-height:1.6; }
+.career-form { display:grid; gap:18px; padding:22px 0 20px; }
+.career-field { display:grid; gap:9px; color:#aeb3bc; font-size:9px; letter-spacing:1.6px; font-weight:800; }
+.career-field input { width:100%; height:48px; padding:0 14px; color:#f5f3ef; background:#090c10; border:1px solid #343a43; border-radius:0; outline:none; font:700 14px inherit; letter-spacing:1px; }
+.career-field input:focus { border-color:#e14a46; }
+.career-field input::placeholder { color:#555c66; }
+.position-options { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; }
+.position-option { height:42px; color:#aeb3bc; background:#10141a; border:1px solid #333943; font-size:12px; font-weight:900; cursor:pointer; }
+.position-option.selected { color:#fff; background:#a92e30; border-color:#e14a46; box-shadow:inset 0 -3px 0 rgba(0,0,0,.2); }
+.career-preview { display:flex; align-items:center; gap:14px; min-height:104px; padding:10px 14px; background:linear-gradient(100deg,#20252d,#13171d); border:1px solid rgba(255,255,255,.07); overflow:hidden; }
+.career-preview-player { width:66px; height:84px; flex:0 0 66px; }
+.career-preview-player .player-model { width:100%; height:100%; }
+.career-preview>div:nth-child(2) { display:grid; gap:5px; }
+.career-preview>div:nth-child(2) span,.career-preview small { color:#858c96; font-size:8px; letter-spacing:1.3px; font-weight:800; }
+.career-preview>div:nth-child(2) b { color:#f2f0ec; font-size:15px; letter-spacing:.5px; }
+.career-preview strong { margin-left:auto; color:rgba(255,255,255,.12); font-size:54px; line-height:1; font-weight:950; }
+.career-submit { display:flex; align-items:center; justify-content:space-between; width:100%; height:52px; padding:0 17px; color:#fff; background:#bd3437; border:0; font-size:11px; font-weight:900; letter-spacing:1.6px; cursor:pointer; transition:background .2s ease; }
+.career-submit:hover { background:#d44243; }
+.career-submit span { font-size:20px; }
+.career-modal-foot { padding-top:15px; border-top:1px solid rgba(255,255,255,.08); font-size:8px; letter-spacing:1.2px; }
+@media (max-width:600px) {
+  .career-overlay { align-items:start; padding:12px; }
+  .career-modal { margin:auto 0; padding:19px 18px 16px; }
+  .career-modal-heading { padding:20px 0 16px; }
+  .career-modal-heading h2 { letter-spacing:-1.8px; }
+  .career-form { gap:15px; padding:17px 0; }
+  .career-preview { min-height:90px; }
+  .career-preview-player { height:74px; }
+  .career-modal-foot { font-size:7px; letter-spacing:.7px; }
+}
