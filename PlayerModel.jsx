@@ -5,7 +5,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const PLAYER_GLB = "/models/courtside-player.glb";
 
-function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", includeBall = true) {
+function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", includeBall = true, hairStyle = "short-curls") {
   const group = new THREE.Group();
   const skin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.82 });
   const jersey = new THREE.MeshStandardMaterial({ color: 0xc93635, roughness: 0.72 });
@@ -43,7 +43,7 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor
   sphere("head", 0, 3.42, 0, 0.235, 0.29, 0.22, skin);
   sphere("ear left", -0.226, 3.42, 0.002, 0.046, 0.074, 0.045, skin);
   sphere("ear right", 0.226, 3.42, 0.002, 0.046, 0.074, 0.045, skin);
-  sphere("hair", 0, 3.61, -0.015, 0.245, 0.15, 0.23, hair);
+  sphere("hair", 0, 3.61, -0.015, 0.245, hairStyle === "buzz" ? 0.105 : hairStyle === "waves" ? 0.17 : 0.15, 0.23, hair);
   sphere("left eye white", -0.082, 3.47, 0.205, 0.052, 0.032, 0.018, trim);
   sphere("right eye white", 0.082, 3.47, 0.205, 0.052, 0.032, 0.018, trim);
   sphere("left iris", -0.082, 3.468, 0.222, 0.019, 0.023, 0.009, hair);
@@ -52,8 +52,14 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor
   capsule("right eyebrow", [0.035,3.53,0.205], [0.135,3.526,0.202], 0.012, hair);
   sphere("nose", 0, 3.405, 0.22, 0.031, 0.048, 0.03, skin);
   capsule("mouth", [-0.055,3.345,0.205], [0.055,3.345,0.205], 0.009, seam);
-  for (let i = -3; i <= 3; i += 1) {
-    sphere("hair curl", i * 0.058, 3.69 - Math.abs(i) * 0.003, 0.105, 0.045, 0.05, 0.043, hair);
+  if (hairStyle === "short-curls") {
+    for (let i = -3; i <= 3; i += 1) {
+      sphere("hair curl", i * 0.058, 3.69 - Math.abs(i) * 0.003, 0.105, 0.045, 0.05, 0.043, hair);
+    }
+  } else if (hairStyle === "waves") {
+    for (let i = -2; i <= 2; i += 1) {
+      capsule("hair wave", [-0.17,3.69+i*.018,.105], [0.17,3.69+i*.018,.105], .012, hair);
+    }
   }
   capsule("neck", [0,3.12,0], [0,3.27,0], 0.105, skin);
   sphere("jersey torso", 0, 2.57, 0, 0.43, 0.58, 0.25, jersey);
@@ -113,7 +119,8 @@ export function createFallbackCourtPlayer(player = {}) {
     player.skinTone || "#805640",
     player.jerseyNumber || "23",
     player.hairColor || "#171514",
-    false
+    false,
+    player.hairStyle || "short-curls"
   );
   const bounds = new THREE.Box3().setFromObject(fallback);
   const height = bounds.getSize(new THREE.Vector3()).y || 4.05;
@@ -240,7 +247,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
     observer.observe(element);
 
     // Show a locally generated fallback immediately; replace it only after the rig loads.
-    player = makeFallbackPlayer(skinTone, jerseyNumber);
+    player = makeFallbackPlayer(skinTone, jerseyNumber, hairColor, true, hairStyle);
     scene.add(player);
     const fallbackPlayer = player;
 
