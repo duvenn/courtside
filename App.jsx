@@ -158,7 +158,7 @@ function App() {
             <div className="status-lock"><Activity size={17}/></div>
             <div><b>MYCAREER IS READY</b><span>CREATE YOUR PLAYER AND GET STARTED</span></div>
           </div>
-          <button className="open-test-court" onClick={() => setCourtOpen(true)}>ENTER TEST COURT <span>↗</span></button>
+          <button className="open-test-court" onPointerEnter={() => { import("./TestCourt3D.jsx").catch(() => {}); }} onTouchStart={() => { import("./TestCourt3D.jsx").catch(() => {}); }} onClick={() => setCourtOpen(true)}>ENTER TEST COURT <span>↗</span></button>
         </div>
         <div className="stage-art" aria-hidden="true">
           <div className="arena-light light-one"/>
