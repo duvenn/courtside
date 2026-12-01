@@ -106,7 +106,7 @@ export default function TestCourt3D({ player, onExit }) {
   useEffect(()=>{
     const host=mountRef.current;
     if(!host) return;
-    let disposed=false, raf=0, mixer=null, activeAction=null, playerRoot=null, rig=null, clips=[];
+    let disposed=false, raf=0, mixer=null, activeAction=null, playerRoot=null, rig=null, clips=[], lastStatus="";
     const clock=new THREE.Clock();
     const scene=new THREE.Scene();
     scene.background=new THREE.Color(0x111820);
@@ -208,8 +208,8 @@ export default function TestCourt3D({ player, onExit }) {
       state.vz=THREE.MathUtils.damp(state.vz,targetZ,moving?11:7,dt);
       state.x=THREE.MathUtils.clamp(state.x+state.vx*dt,-6.5,6.5);
       state.z=THREE.MathUtils.clamp(state.z+state.vz*dt,-12.4,12.4);
-      if(moving){state.heading=Math.atan2(state.vx,-state.vz);setStatus(sprint?"SPRINTING":"MOVING");}
-      else if(!state.shot)setStatus("READY");
+      if(moving){state.heading=Math.atan2(state.vx,-state.vz);const nextStatus=sprint?"SPRINTING":"MOVING";if(nextStatus!==lastStatus){lastStatus=nextStatus;setStatus(nextStatus);}}
+      else if(!state.shot&&lastStatus!=="READY"){lastStatus="READY";setStatus("READY");}
       playerGroup.position.set(state.x,0,state.z);
       playerGroup.rotation.y=state.heading;
       if(mixer){
@@ -266,7 +266,7 @@ export default function TestCourt3D({ player, onExit }) {
         <button onPointerDown={()=>press("down")} onPointerUp={()=>press("")} onPointerLeave={()=>press("")}>↓</button>
         <button onPointerDown={()=>press("right")} onPointerUp={()=>press("")} onPointerLeave={()=>press("")}>→</button>
       </div>
-      <div className="court3d-mobile-actions"><button onClick={()=>actionKey(" ")}>DRIBBLE</button><button onClick={()=>actionKey("j")}>CROSS</button><button onClick={()=>actionKey("e")}>SHOOT</button><button onClick={()=>actionKey("f")}>LAYUP</button></div>
+      <div className="court3d-mobile-actions"><button onPointerDown={()=>{const g=gameRef.current;if(g)g.state.sprint=true;}} onPointerUp={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}} onPointerLeave={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}}>SPRINT</button><button onClick={()=>actionKey(" ")}>DRIBBLE</button><button onClick={()=>actionKey("j")}>CROSS</button><button onClick={()=>actionKey("e")}>SHOOT</button><button onClick={()=>actionKey("f")}>LAYUP</button></div>
     </div>
     <div className="court3d-footnote">PROTOTYPE BUILD · GAMEPLAY PHYSICS AND ANIMATION ARE BEING ITERATED</div>
   </div>;
