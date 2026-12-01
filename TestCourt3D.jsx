@@ -685,12 +685,13 @@ export default function TestCourt3D({ player, onExit }) {
         const hoopZ=state.attackDirection*12.72;
         if(state.shotKind!=="pass"&&!state.shotScored&&previous.y>3.05&&ball.position.y<=3.05&&Math.hypot(ball.position.x,ball.position.z-hoopZ)<.092&&state.ballVelocity.y<0){
           state.shotScored=true;
-          state.score+=1;
+          const points = Math.hypot(state.x, state.z - hoopZ) > 6.65 ? 3 : 2;
+          state.score += points;
           state.netPulse=1;
           setScore(state.score);
-          setShotResult("BUCKET");
+          setShotResult(points === 3 ? "3 POINTS" : "2 POINTS");
           setStatus("SCORED");
-          setAction("CLEAN THROUGH THE NET");
+          setAction(points + " POINTS · CLEAN THROUGH THE NET");
         }
 
         const boardZ=state.attackDirection*13.12;
