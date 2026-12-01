@@ -305,7 +305,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -551,11 +551,13 @@ export default function TestCourt3D({ player, onExit }) {
       if(key==="q")launchBall("pass");
       if(key==="j")moveCross("crossover");
       if(key==="h")switchBallHand();
+      if(key==="g"&&state.ballOwned){state.protect=true;state.pose="protect";setAction("QUICK PROTECT · SHIELD THE BALL");}
       if(key==="c"||key==="z"||key==="x"||key==="v")handleMove(key);
     };
     const keyUp=e=>{
       const key=e.key.toLowerCase();
       down.delete(key);
+      if(key==="g"){state.protect=false;state.pose=state.dribble?"dribble":"idle";}
       if(key==="e"||key==="f"){
         if(state.isChargingShot){
           const charge=Math.max(0,clock.elapsedTime-state.chargeStart);
@@ -603,7 +605,7 @@ export default function TestCourt3D({ player, onExit }) {
       state.dribble=state.ballOwned&&(moving||state.dribbleMode);
       if(state.dribble&&!wasDribbling&&state.pose==="idle")state.pose="dribble";
       if(!state.dribble&&wasDribbling&&state.pose==="dribble")state.pose="idle";
-      const speed=sprint?7.15:4.2;
+      const speed=state.protect?2.35:sprint?7.15:4.2;
       const len=Math.hypot(sideways,forward)||1;
       const inputRightX=Math.cos(state.inputYaw),inputRightZ=-Math.sin(state.inputYaw);
       const inputForwardX=-Math.sin(state.inputYaw),inputForwardZ=-Math.cos(state.inputYaw);
@@ -687,6 +689,7 @@ export default function TestCourt3D({ player, onExit }) {
             if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-.95:-.48;
             else if(state.pose==="gather")ox=activeHand?-.78:-.28;
             else if(state.pose==="pass")ox=activeHand?-.74:-.22;
+            else if(state.pose==="protect")ox=activeHand?-.42:-.22;
             else if(state.pose==="dribble")ox=activeHand?-.38+dribbleLift*.09:-.07;
             else if(state.pose==="cross"||state.pose==="behind-back")oz=(isLeft?1:-1)*.32;
             else if(state.pose==="hesi")ox=activeHand?-.46:-.08;
@@ -698,6 +701,7 @@ export default function TestCourt3D({ player, onExit }) {
             if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-1.05:-.62;
             else if(state.pose==="gather")ox=activeHand?-.86:-.44;
             else if(state.pose==="pass")ox=activeHand?-.72:-.24;
+            else if(state.pose==="protect")ox=activeHand?.28:-.18;
             else if(state.pose==="dribble")ox=activeHand?.26+(1-dribbleLift)*.34:.035;
             else if(state.pose==="cross"||state.pose==="behind-back")ox=-.42;
             else if(state.pose==="hesi")ox=activeHand?-.55:-.08;
@@ -756,6 +760,7 @@ export default function TestCourt3D({ player, onExit }) {
         const activeSide=state.crossTimer>0?THREE.MathUtils.lerp(state.crossFrom,state.crossTo,crossEase):state.handSide;
         let ballSide=state.dribble?activeSide*.52:activeSide*.36;
         let ballForward=state.dribble?.30:.20;
+        if(state.protect){ballSide=-activeSide*.42;ballForward=-.10;}
         if(state.moveType==="behind-back"){ballSide=activeSide*.45;ballForward=-.16;}
         if(state.moveType==="tween"){ballSide=activeSide*.28;ballForward=.48;}
         if(state.moveType==="hesi"||state.moveType==="moving-hesi"||state.moveType==="push-hesi")ballForward=.42;
@@ -970,7 +975,7 @@ export default function TestCourt3D({ player, onExit }) {
     <div className="court3d-shot-meter" data-result={shotResult}><div className="court3d-shot-meter-head"><span>RELEASE TIMING</span><b>{shotResult||"HOLD · RELEASE"}</b></div><div className="court3d-shot-meter-track"><i style={{width:`${Math.round(shotMeter*100)}%`}}/><span/></div></div>
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
-    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HESI · CROSS · TWEEN</span><span><b>X</b> STEPBACK · XX SNATCH</span><span><b>V</b> SPIN</span><span><b>H</b> SWITCH HAND · HOLD E</span><span><b>F</b> FINISH · Q PASS</span></div>}
+    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HESI · CROSS · TWEEN</span><span><b>X</b> STEPBACK · XX SNATCH</span><span><b>V</b> SPIN</span><span><b>G</b> QUICK PROTECT</span><span><b>H</b> SWITCH HAND · HOLD E</span><span><b>F</b> FINISH · Q PASS</span></div>}
     <div className="court3d-mobile">
       <div className="court3d-joystick" onPointerDown={e=>{const g=gameRef.current;if(g)g.state.inputYaw=g.state.cameraYaw;e.currentTarget.setPointerCapture(e.pointerId);moveJoystick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveJoystick(e);}} onPointerUp={releaseJoystick} onPointerCancel={releaseJoystick}>
         <span className="court3d-stick-knob"/><small>MOVE</small>
@@ -985,6 +990,7 @@ export default function TestCourt3D({ player, onExit }) {
           <button onPointerDown={e=>startHoldAction(e,"f")} onPointerUp={()=>endHoldAction("f")} onPointerCancel={()=>endHoldAction("f")}>FINISH</button>
           <button onClick={()=>actionKey("q")}>PASS</button>
           <button onClick={()=>actionKey("h")}>SWITCH</button>
+          <button onPointerDown={e=>startHoldAction(e,"g")} onPointerUp={()=>endHoldAction("g")} onPointerCancel={()=>endHoldAction("g")}>PROTECT</button>
           <button onClick={()=>actionKey(" ")}>SIZE-UP</button>
         </div>
       </div>
