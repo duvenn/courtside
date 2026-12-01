@@ -16,7 +16,7 @@ function line(points, material, parent) {
 function makeCourt(scene) {
   const court = new THREE.Group();
   scene.add(court);
-  const wood = new THREE.MeshStandardMaterial({ color: 0xb98555, roughness: 0.72 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0xc89562, roughness: 0.42, metalness: 0.02 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(COURT_W, COURT_L), wood);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -67,17 +67,40 @@ function makeCourt(scene) {
   const centerLogo = new THREE.Mesh(new THREE.RingGeometry(1.15,1.2,64),new THREE.MeshBasicMaterial({color:0xf0dfc7,transparent:true,opacity:.6,side:THREE.DoubleSide}));
   centerLogo.rotation.x=-Math.PI/2; centerLogo.position.y=.035; court.add(centerLogo);
 
-  // A dark arena shell and seating give the floor a real indoor setting.
-  const arena = new THREE.Mesh(new THREE.CylinderGeometry(22,22,9,64,1,true),new THREE.MeshStandardMaterial({color:0x171d23,side:THREE.BackSide,roughness:.95}));
-  arena.position.y=4.2; scene.add(arena);
-  const stands = new THREE.Mesh(new THREE.CylinderGeometry(18,15,3.3,64,1,true),new THREE.MeshStandardMaterial({color:0x303940,side:THREE.DoubleSide,roughness:.9}));
-  stands.position.y=2.1; stands.scale.z=1.15; scene.add(stands);
-  for(let i=0;i<5;i++){
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(16.3+i*.55,.12,5,96),new THREE.MeshStandardMaterial({color:i%2?0x353c42:0x252c32,roughness:.9}));
-    ring.rotation.x=Math.PI/2; ring.position.y=1.2+i*.48; ring.scale.set(1,1.18,1); scene.add(ring);
+  // Arena bowl with layered seating, crowd silhouettes, LED fascia and roof structure.
+  const arena = new THREE.Mesh(new THREE.CylinderGeometry(24,24,12,96,1,true),new THREE.MeshStandardMaterial({color:0x111820,side:THREE.BackSide,roughness:.96}));
+  arena.position.y=5.2; scene.add(arena);
+  const standMats=[0x202a33,0x29343d,0x35414a].map(color=>new THREE.MeshStandardMaterial({color,roughness:.88}));
+  for(let row=0;row<13;row++){
+    const tier=new THREE.Mesh(new THREE.TorusGeometry(17.1+row*.43,.19,5,160),standMats[row%3]);
+    tier.rotation.x=Math.PI/2;tier.position.y=1.35+row*.39;tier.scale.z=1.12;scene.add(tier);
   }
-  const roof = new THREE.Mesh(new THREE.CylinderGeometry(20,20,.35,64),new THREE.MeshStandardMaterial({color:0x11161b,roughness:.85}));
-  roof.position.y=9.5; scene.add(roof);
+  const crowdGeo=new THREE.BoxGeometry(.16,.2,.12);
+  const crowdMats=[0x68727a,0x9a9b92,0x5b6978,0x8b3838,0xb5a58b,0x303b49].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
+  crowdMats.forEach((mat,mi)=>{
+    const inst=new THREE.InstancedMesh(crowdGeo,mat,184);
+    const dummy=new THREE.Object3D();let n=0;
+    for(let i=mi;i<1100;i+=crowdMats.length){
+      const a=(i/1100)*Math.PI*2*9.5,row=i%13,radius=17.7+row*.43;
+      dummy.position.set(Math.cos(a)*radius,1.7+row*.39+(i%3)*.05,Math.sin(a)*radius*1.12);
+      dummy.rotation.y=-a;dummy.scale.set(1,1+(i%5)*.12,1);dummy.updateMatrix();inst.setMatrixAt(n++,dummy.matrix);
+    }
+    inst.count=n;inst.instanceMatrix.needsUpdate=true;scene.add(inst);
+  });
+  const fascia=new THREE.Mesh(new THREE.TorusGeometry(17.2,.28,8,160),new THREE.MeshStandardMaterial({color:0x171d23,emissive:0x351012,emissiveIntensity:.35,metalness:.35,roughness:.45}));
+  fascia.rotation.x=Math.PI/2;fascia.position.y=1.25;fascia.scale.z=1.12;scene.add(fascia);
+  const roof=new THREE.Mesh(new THREE.CylinderGeometry(23,23,.42,96),new THREE.MeshStandardMaterial({color:0x0b1015,metalness:.35,roughness:.72}));
+  roof.position.y=11.2;scene.add(roof);
+  for(let ring=0;ring<2;ring++){
+    const truss=new THREE.Mesh(new THREE.TorusGeometry(19+ring*2,.09,6,128),new THREE.MeshStandardMaterial({color:0x48535b,metalness:.65,roughness:.38}));
+    truss.rotation.x=Math.PI/2;truss.position.y=9.2+ring*.9;scene.add(truss);
+  }
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6,x=Math.cos(a)*15,z=Math.sin(a)*15;
+    const housing=new THREE.Mesh(new THREE.BoxGeometry(1.25,.18,.42),new THREE.MeshStandardMaterial({color:0x202a32,metalness:.5,roughness:.35}));
+    housing.position.set(x,8.7,z);housing.rotation.y=-a;scene.add(housing);
+    const lamp=new THREE.PointLight(0xffe7cf,18,13,2);lamp.position.set(x,8.35,z);scene.add(lamp);
+  }
   return court;
 }
 
@@ -119,21 +142,21 @@ export default function TestCourt3D({ player, onExit }) {
     const clock=new THREE.Clock();
     const scene=new THREE.Scene();
     scene.background=new THREE.Color(0x111820);
-    scene.fog=new THREE.Fog(0x111820,24,54);
-    const camera=new THREE.PerspectiveCamera(56,1,.1,100);
+    scene.fog=new THREE.Fog(0x111820,34,78);
+    const camera=new THREE.PerspectiveCamera(48,1,.1,120);
     const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=1.15;
+    renderer.toneMappingExposure=1.28;
     host.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xdce9ff,0x35251d,2.0));
-    const key=new THREE.DirectionalLight(0xffe2c6,3.1); key.position.set(-7,13,5); key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.camera.left=-20; key.shadow.camera.right=20; key.shadow.camera.top=20; key.shadow.camera.bottom=-20; scene.add(key);
-    const fill=new THREE.DirectionalLight(0xb7d6ff,1.25); fill.position.set(8,8,-8); scene.add(fill);
-    for(let i=0;i<6;i++){const l=new THREE.SpotLight(0xffffff,95,28,Math.PI/5,.7,1.4);l.position.set(-11+i*4.4,8,0);l.target.position.set(-11+i*4.4,0,0);scene.add(l,l.target);}
+    scene.add(new THREE.HemisphereLight(0xe5efff,0x443021,2.2));
+    const key=new THREE.DirectionalLight(0xffe8d2,4.0); key.position.set(-7,13,5); key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.camera.left=-20; key.shadow.camera.right=20; key.shadow.camera.top=20; key.shadow.camera.bottom=-20; scene.add(key);
+    const fill=new THREE.DirectionalLight(0xb7d6ff,1.65); fill.position.set(8,8,-8); scene.add(fill);
+    for(let i=0;i<6;i++){const l=new THREE.SpotLight(0xffffff,125,38,Math.PI/5,.72,1.2);l.position.set(-11+i*4.4,8,0);l.target.position.set(-11+i*4.4,0,0);scene.add(l,l.target);}
     const floorShadow=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x090d11,roughness:1}));
     floorShadow.rotation.x=-Math.PI/2;floorShadow.position.y=-.08;floorShadow.receiveShadow=true;scene.add(floorShadow);
     makeCourt(scene);
@@ -142,7 +165,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.05,8,16),new THREE.MeshStandardMaterial({color:player.skinTone||0x805640,roughness:.8}));
     fallback.position.y=1.05; fallback.castShadow=true; playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:""};
+    const state={x:0,z:5,vx:0,vz:0,heading:0,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:""};
     gameRef.current={state,scene,camera,playerGroup};
     const loader=new GLTFLoader();
     loader.load(MODEL_URL,gltf=>{
@@ -242,10 +265,10 @@ export default function TestCourt3D({ player, onExit }) {
         if(ball.position.y<.24){ball.position.y=.24;state.ballVelocity.y=Math.abs(state.ballVelocity.y)*.48;state.ballVelocity.x*=.72;state.ballVelocity.z*=.72;}
         if(state.shotTime>2.5){state.shot=false;state.ballOwned=true;state.ballVelocity.set(0,0,0);setAction("IDLE");}
       }
-      const behind=new THREE.Vector3(Math.sin(state.heading)*7,4.1,Math.cos(state.heading)*7);
+      const behind=new THREE.Vector3(Math.sin(state.heading)*5.8,2.75,Math.cos(state.heading)*5.8);
       const desired=new THREE.Vector3(state.x,0,state.z).add(behind);
-      camera.position.lerp(desired,1-Math.exp(-5*dt));
-      const look=new THREE.Vector3(state.x,1.4,state.z).add(new THREE.Vector3(-Math.sin(state.heading)*1.8,0,-Math.cos(state.heading)*1.8));
+      camera.position.lerp(desired,1-Math.exp(-7*dt));
+      const look=new THREE.Vector3(state.x,1.55,state.z).add(new THREE.Vector3(-Math.sin(state.heading)*2.6,0,-Math.cos(state.heading)*2.6));
       camera.lookAt(look);
       renderer.render(scene,camera);
       raf=requestAnimationFrame(animate);
