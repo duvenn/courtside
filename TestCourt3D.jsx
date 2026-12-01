@@ -165,7 +165,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.05,8,16),new THREE.MeshStandardMaterial({color:player.skinTone||0x805640,roughness:.8}));
     fallback.position.y=1.05; fallback.castShadow=true; playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:0,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:0,cameraHeading:0,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const loader=new GLTFLoader();
     loader.load(MODEL_URL,gltf=>{
@@ -293,10 +293,18 @@ export default function TestCourt3D({ player, onExit }) {
         if(ball.position.y<.24){ball.position.y=.24;state.ballVelocity.y=Math.abs(state.ballVelocity.y)*.48;state.ballVelocity.x*=.72;state.ballVelocity.z*=.72;}
         if(state.shotTime>2.5){state.shot=false;state.ballOwned=true;state.ballVelocity.set(0,0,0);state.pose=state.dribble?"dribble":"idle";setAction("IDLE");}
       }
-      const behind=new THREE.Vector3(Math.sin(state.heading)*5.8,2.75,Math.cos(state.heading)*5.8);
-      const desired=new THREE.Vector3(state.x,0,state.z).add(behind);
-      camera.position.lerp(desired,1-Math.exp(-7*dt));
-      const look=new THREE.Vector3(state.x,1.55,state.z).add(new THREE.Vector3(-Math.sin(state.heading)*2.6,0,-Math.cos(state.heading)*2.6));
+      // Practice camera: stay behind the direction of travel and smoothly swing
+      // around the player when they reverse direction, like a 2K broadcast-follow camera.
+      if(moving){
+        const desiredHeading=Math.atan2(state.vx,-state.vz);
+        const delta=Math.atan2(Math.sin(desiredHeading-state.cameraHeading),Math.cos(desiredHeading-state.cameraHeading));
+        state.cameraHeading+=delta*(1-Math.exp(-4.8*dt));
+      }
+      const cameraForward=new THREE.Vector3(-Math.sin(state.cameraHeading),0,-Math.cos(state.cameraHeading));
+      const cameraBehind=cameraForward.clone().negate().multiplyScalar(6.8);
+      const desiredCamera=new THREE.Vector3(state.x,2.9,state.z).add(cameraBehind);
+      camera.position.lerp(desiredCamera,1-Math.exp(-3.8*dt));
+      const look=new THREE.Vector3(state.x,1.45,state.z).add(cameraForward.multiplyScalar(3.2));
       camera.lookAt(look);
       renderer.render(scene,camera);
       raf=requestAnimationFrame(animate);
