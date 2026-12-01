@@ -165,7 +165,8 @@ function makeCourt(scene) {
     screen.position.set(0,9.35,z);if(z<0)screen.rotation.y=Math.PI;scene.add(screen);
   }
   const roof=new THREE.Mesh(new THREE.BoxGeometry(45,.65,45),new THREE.MeshStandardMaterial({color:0x090f15,metalness:.45,roughness:.72}));
-  roof.position.y=12.4;scene.add(roof);
+  // Keep the ceiling above the tall portrait camera so it never occludes the court.
+  roof.position.y=16.6;scene.add(roof);
   for(let i=0;i<6;i++){
     const beam=new THREE.Mesh(new THREE.BoxGeometry(44,.12,.13),new THREE.MeshStandardMaterial({color:0x52606d,metalness:.72,roughness:.34}));
     beam.position.set(0,11.7,-18+i*7.2);scene.add(beam);
