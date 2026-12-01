@@ -870,7 +870,10 @@ export default function TestCourt3D({ player, onExit }) {
           ballForward=.18+Math.sin(p*state.spinAngle)*.34;
         }
         const handContact=THREE.MathUtils.clamp(1-Math.min(dribbleCycle,1-dribbleCycle)/.095,0,1);
-        let ballHeight=state.dribble?1.10-.98*4*dribbleCycle*(1-dribbleCycle):1.13;
+        const bouncePhase=dribbleCycle<.5?dribbleCycle*2:(dribbleCycle-.5)*2;
+        let ballHeight=state.dribble
+          ? (dribbleCycle<.5?1.10-.98*bouncePhase*bouncePhase:.12+.98*(2*bouncePhase-bouncePhase*bouncePhase))
+          : 1.13;
         if(state.moveType==="hesi"||state.moveType==="moving-hesi")ballHeight=.78+.10*Math.sin(state.poseTime*11);
         if(state.crossTimer>0){
           if(state.moveType==="tween")ballHeight=.12+.34*Math.sin(crossProgress*Math.PI);
