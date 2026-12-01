@@ -206,7 +206,12 @@ function addBoneAlignedSocks(root, sockColor) {
     kneeDirection.normalize();
 
     const sockLength = Math.min(0.20, Math.max(0.14, segmentLength * 0.58));
-    const radius = THREE.MathUtils.clamp((bounds.max.x - bounds.min.x) * 0.48, 0.032, 0.052);
+    const calfBounds = getBoneBounds(root, lowerLeg);
+    const calfWidth = Math.max(
+      calfBounds.max.x - calfBounds.min.x,
+      calfBounds.max.z - calfBounds.min.z
+    );
+    const radius = THREE.MathUtils.clamp(calfWidth * 0.48, 0.032, 0.052);
     const center = ankle.clone().addScaledVector(kneeDirection, sockLength * 0.56);
     const sock = new THREE.Mesh(
       new THREE.CylinderGeometry(radius, radius * 1.04, sockLength, 20, 2, false),
