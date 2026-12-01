@@ -717,3 +717,14 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
    width:52px;height:38px;border-radius:10px;font-size:6px;
  }
 }
+
+
+/* MyCAREER player appearance: hair controls */
+.career-detail-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end;margin-top:13px}
+.hair-style-options{display:flex;align-items:center;gap:6px;min-height:48px}
+.hair-style-option{height:32px;min-width:0;flex:1;padding:0 8px;border:1px solid #3b444c;border-radius:5px;background:#151d25;color:#cbd2d6;font-size:8px;font-weight:900;letter-spacing:.6px;cursor:pointer}
+.hair-style-option.selected{border-color:#e45a54;background:#352022;color:#fff;box-shadow:0 0 0 1px rgba(228,90,84,.18)}
+.hair-color-options{display:flex;align-items:center;gap:7px;min-height:48px}
+.hair-color-option{width:25px;height:25px;flex:0 0 25px;padding:0;border:2px solid rgba(255,255,255,.22);border-radius:50%;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(0,0,0,.16)}
+.hair-color-option.selected{outline:2px solid #f2eee8;outline-offset:3px;border-color:#e45a54}
+@media(max-width:600px){.career-detail-row{grid-template-columns:1fr;gap:8px;margin-top:9px}.hair-style-options,.hair-color-options{min-height:38px}.hair-color-option{width:23px;height:23px;flex-basis:23px}}
