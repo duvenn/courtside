@@ -5,14 +5,14 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const PLAYER_GLB = "/models/courtside-player.glb";
 
-function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23") {
+function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", includeBall = true) {
   const group = new THREE.Group();
   const skin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.82 });
   const jersey = new THREE.MeshStandardMaterial({ color: 0xc93635, roughness: 0.72 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xf2e9dc, roughness: 0.7 });
   const shorts = new THREE.MeshStandardMaterial({ color: 0x202a35, roughness: 0.8 });
   const shoes = new THREE.MeshStandardMaterial({ color: 0xe8e5dc, roughness: 0.65 });
-  const hair = new THREE.MeshStandardMaterial({ color: 0x171514, roughness: 0.95 });
+  const hair = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.95 });
   const ballMat = new THREE.MeshStandardMaterial({ color: 0xc87532, roughness: 0.8 });
   const seam = new THREE.MeshStandardMaterial({ color: 0x211a16, roughness: 0.9 });
 
@@ -75,14 +75,16 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23") {
   sphere("right sneaker", 0.27, 0.19, 0.11, 0.2, 0.12, 0.34, shoes);
   sphere("left sole", -0.27, 0.112, 0.13, 0.205, 0.035, 0.345, trim);
   sphere("right sole", 0.27, 0.112, 0.13, 0.205, 0.035, 0.345, trim);
-  sphere("basketball", 0.91, 1.94, 0.1, 0.23, 0.23, 0.23, ballMat);
-  const ballLine1 = new THREE.Mesh(new THREE.TorusGeometry(0.231, 0.008, 6, 40), seam);
-  ballLine1.position.set(0.91,1.94,0.1);
-  group.add(ballLine1);
-  const ballLine2 = new THREE.Mesh(new THREE.TorusGeometry(0.231, 0.008, 6, 40), seam);
-  ballLine2.position.set(0.91,1.94,0.1);
-  ballLine2.rotation.y = Math.PI / 2;
-  group.add(ballLine2);
+  if (includeBall) {
+    sphere("basketball", 0.91, 1.94, 0.1, 0.23, 0.23, 0.23, ballMat);
+    const ballLine1 = new THREE.Mesh(new THREE.TorusGeometry(0.231, 0.008, 6, 40), seam);
+    ballLine1.position.set(0.91,1.94,0.1);
+    group.add(ballLine1);
+    const ballLine2 = new THREE.Mesh(new THREE.TorusGeometry(0.231, 0.008, 6, 40), seam);
+    ballLine2.position.set(0.91,1.94,0.1);
+    ballLine2.rotation.y = Math.PI / 2;
+    group.add(ballLine2);
+  }
   // Small jersey number plate and collar/side accents.
   const number = new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.32), trim);
   number.position.set(0,2.61,0.253);
@@ -93,6 +95,19 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23") {
   return group;
 }
 
+
+export function createFallbackCourtPlayer(player = {}) {
+  const fallback = makeFallbackPlayer(
+    player.skinTone || "#805640",
+    player.jerseyNumber || "23",
+    player.hairColor || "#171514",
+    false
+  );
+  const bounds = new THREE.Box3().setFromObject(fallback);
+  const height = bounds.getSize(new THREE.Vector3()).y || 4.05;
+  fallback.scale.setScalar(1.92 / height);
+  return fallback;
+}
 
 function createCourtsideIdle(player) {
   const rig = {};
