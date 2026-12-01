@@ -426,7 +426,7 @@ export default function TestCourt3D({ player, onExit }) {
       state.moveTimer=0;
       state.crossFrom=state.handSide;
       state.crossTo=-state.handSide;
-      state.crossTimer=style==="behind-back"?.42:style==="explosive"?.31:.38;
+      state.crossTimer=style==="behind-back"?.42:style==="explosive"?.31:style==="tween"?.44:.38;
       state.crossDuration=state.crossTimer;
       state.moveType=style;
       state.moveTimer=state.crossTimer;
@@ -466,6 +466,9 @@ export default function TestCourt3D({ player, onExit }) {
       }else if(key==="c"||key==="z"){
         if(state.lastDribbleKey==="x"&&now-state.lastDribbleAt<.34){
           moveCross("behind-back");
+        }else if((state.lastDribbleKey==="c"||state.lastDribbleKey==="z")&&state.lastDribbleKey!==key&&now-state.lastDribbleAt<.30){
+          moveCross("tween");
+          setAction("BETWEEN THE LEGS");
         }else{
           const hesiKey=state.handSide>0?"c":"z";
           const doubleTap=state.lastDribbleKey===key&&now-state.lastDribbleAt<.34;
@@ -754,6 +757,7 @@ export default function TestCourt3D({ player, onExit }) {
         let ballSide=state.dribble?activeSide*.52:activeSide*.36;
         let ballForward=state.dribble?.30:.20;
         if(state.moveType==="behind-back"){ballSide=activeSide*.45;ballForward=-.16;}
+        if(state.moveType==="tween"){ballSide=activeSide*.28;ballForward=.48;}
         if(state.moveType==="hesi"||state.moveType==="moving-hesi"||state.moveType==="push-hesi")ballForward=.42;
         if(state.spinTimer>0){
           const p=1-state.spinTimer/(state.spinDuration||.58);
@@ -763,7 +767,7 @@ export default function TestCourt3D({ player, onExit }) {
         const bounce=Math.abs(Math.sin(dribblePhase));
         let ballHeight=state.dribble?.12+.98*bounce:1.13;
         if(state.moveType==="hesi"||state.moveType==="moving-hesi")ballHeight=.78+.10*Math.sin(state.poseTime*11);
-        if(state.crossTimer>0)ballHeight=.18+.5*Math.sin(crossProgress*Math.PI);
+        if(state.crossTimer>0)ballHeight=state.moveType==="tween"?.12+.34*Math.sin(crossProgress*Math.PI):.18+.5*Math.sin(crossProgress*Math.PI);
         if(state.spinTimer>0)ballHeight=.28+.50*Math.abs(Math.sin((1-state.spinTimer/(state.spinDuration||.58))*state.spinAngle));
         ball.position.set(
           state.x+right.x*ballSide+forwardBall.x*ballForward,
@@ -966,7 +970,7 @@ export default function TestCourt3D({ player, onExit }) {
     <div className="court3d-shot-meter" data-result={shotResult}><div className="court3d-shot-meter-head"><span>RELEASE TIMING</span><b>{shotResult||"HOLD · RELEASE"}</b></div><div className="court3d-shot-meter-track"><i style={{width:`${Math.round(shotMeter*100)}%`}}/><span/></div></div>
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
-    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HESI · CROSS</span><span><b>X</b> STEPBACK · XX SNATCH</span><span><b>V</b> SPIN</span><span><b>H</b> SWITCH HAND · HOLD E</span><span><b>F</b> FINISH · Q PASS</span></div>}
+    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HESI · CROSS · TWEEN</span><span><b>X</b> STEPBACK · XX SNATCH</span><span><b>V</b> SPIN</span><span><b>H</b> SWITCH HAND · HOLD E</span><span><b>F</b> FINISH · Q PASS</span></div>}
     <div className="court3d-mobile">
       <div className="court3d-joystick" onPointerDown={e=>{const g=gameRef.current;if(g)g.state.inputYaw=g.state.cameraYaw;e.currentTarget.setPointerCapture(e.pointerId);moveJoystick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveJoystick(e);}} onPointerUp={releaseJoystick} onPointerCancel={releaseJoystick}>
         <span className="court3d-stick-knob"/><small>MOVE</small>
