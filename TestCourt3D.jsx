@@ -305,7 +305,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -365,6 +365,10 @@ export default function TestCourt3D({ player, onExit }) {
     let lastChargePaint=0;
     const beginShot=(kind="shoot")=>{
       if(!state.ballOwned||state.shot||state.isChargingShot)return;
+      if(kind==="layup"&&Math.hypot(state.x,state.z-state.attackDirection*12.72)>5.8){
+        setAction("TOO FAR · DRIVE CLOSER TO THE RIM");
+        return;
+      }
       setShotResult("");
       state.moveTimer=0;
       state.isChargingShot=true;
@@ -833,21 +837,53 @@ export default function TestCourt3D({ player, onExit }) {
         }
         if(state.shotTime>(state.shotKind==="pass"?1.65:3.2)){
           state.shot=false;
-          state.ballOwned=true;
           state.dribble=false;
           state.dribbleMode=false;
-          state.ballVelocity.set(0,0,0);
           state.pose="idle";
           state.poseHold=0;
           state.moveType="";
           state.handSide=1;
-          if(!state.shotScored&&state.shotKind!=="pass"){
-            setShotResult("MISS");
-            setAction("REBOUND · POSSESSION RESET");
-            setStatus("REBOUND");
-          }else if(state.shotKind==="pass"){
-            setAction("PASS COMPLETE · RESET");
+          if(state.shotKind==="pass"){
+            state.ballOwned=true;
+            state.looseBall=false;
+            state.ballVelocity.set(0,0,0);
+            setAction("PASS COMPLETE · POSSESSION RESET");
+          }else{
+            state.ballOwned=false;
+            state.looseBall=true;
+            if(!state.shotScored){
+              setShotResult("MISS");
+              setAction("REBOUND · TRACK THE LOOSE BALL");
+              setStatus("REBOUND");
+            }else{
+              setAction("BUCKET · RECOVER THE BALL");
+            }
           }
+        }
+      }else if(state.looseBall){
+        state.ballVelocity.y-=9.81*dt;
+        ball.position.addScaledVector(state.ballVelocity,dt);
+        ball.rotation.x+=dt*9;
+        ball.rotation.z+=dt*2;
+        if(ball.position.y<.12){
+          ball.position.y=.12;
+          if(state.ballVelocity.y<0)state.ballVelocity.y=Math.abs(state.ballVelocity.y)*.34;
+          state.ballVelocity.x*=.84;
+          state.ballVelocity.z*=.84;
+          if(Math.abs(state.ballVelocity.y)<.42)state.ballVelocity.y=0;
+        }
+        state.ballVelocity.x*=Math.exp(-.38*dt);
+        state.ballVelocity.z*=Math.exp(-.38*dt);
+        ball.position.x=THREE.MathUtils.clamp(ball.position.x,-7.1,7.1);
+        ball.position.z=THREE.MathUtils.clamp(ball.position.z,-13.6,13.6);
+        if(Math.hypot(ball.position.x-state.x,ball.position.z-state.z)<.76&&ball.position.y<.58){
+          state.ballOwned=true;
+          state.looseBall=false;
+          state.ballVelocity.set(0,0,0);
+          state.handSide=1;
+          state.pose="idle";
+          setAction("BALL RECOVERED · POSSESSION");
+          setStatus("READY");
         }
       }
 
