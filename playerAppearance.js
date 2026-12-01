@@ -353,11 +353,15 @@ export function addPlayerAppearance(root, options = {}) {
     addHairStyle(root, config.hairColor, config.hairStyle);
     addBoneAlignedSocks(root, config.sockColor);
     addJerseyNumbers(root, config.jerseyNumber);
-    if (!config.showBall) {
-      root.traverse((node) => {
-        if (/ball/i.test(node.name)) node.visible = false;
+    root.traverse((node) => {
+      if (/ball/i.test(node.name) && !config.showBall) node.visible = false;
+      if (!node.material || config.showBall) return;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      materials.forEach((material) => {
+        const name = (material.name || "").toLowerCase();
+        if (name === "ball_orange" || name === "seam_black") material.visible = false;
       });
-    }
+    });
   } else {
     addLegacyFace(root, config);
   }
