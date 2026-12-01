@@ -955,3 +955,19 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   .hero-player,.court3d-hud,.court3d-shot-meter { animation:none!important; }
   *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; }
 }
+
+
+.court3d-hud { grid-template-columns:minmax(150px,1.25fr) 86px minmax(118px,.85fr) minmax(140px,1fr) auto; }
+.court3d-resource-bars { display:flex; flex-direction:column; gap:7px; min-width:100px; }
+.court3d-resource-bars>div { display:grid; grid-template-columns:43px 1fr; align-items:center; gap:7px; }
+.court3d-resource-bars span { color:#9da8b2; font-size:7px; font-weight:900; letter-spacing:.12em; }
+.court3d-resource-bars i { display:block; height:5px; overflow:hidden; border-radius:9px; background:rgba(255,255,255,.12); }
+.court3d-resource-bars b { display:block; height:100%; border-radius:9px; background:linear-gradient(90deg,#b93438,#e56b50); transition:width .1s linear; }
+.court3d-resource-bars>div:first-child b { background:linear-gradient(90deg,#bd8c3e,#e7c45e); }
+@media (pointer:coarse), (max-width:760px) {
+  .court3d-hud { grid-template-columns:minmax(90px,1fr) 55px minmax(88px,1fr) auto; }
+  .court3d-resource-bars { position:absolute; top:157px; left:50%; transform:translateX(-50%); width:180px; flex-direction:row; gap:9px; padding:5px 8px; border:1px solid rgba(255,255,255,.12); border-radius:4px; background:rgba(7,12,18,.72); }
+  .court3d-resource-bars>div { flex:1; grid-template-columns:1fr; gap:3px; }
+  .court3d-resource-bars span { font-size:6px; }
+  .court3d-resource-bars i { height:4px; }
+}
