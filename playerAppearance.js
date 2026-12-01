@@ -120,10 +120,114 @@ function addHairStyle(root, hairColor, hairStyle) {
 }
 
 
+
+function addAthleteFace(root, skinTone, hairColor) {
+  const head = findBone(root, "Head");
+  if (!head) return;
+  const bounds = getBoneBounds(root, head);
+  const width = Math.max(0.11, bounds.max.x - bounds.min.x);
+  const height = Math.max(0.14, bounds.max.y - bounds.min.y);
+  const depth = Math.max(0.11, bounds.max.z - bounds.min.z);
+  const cx = (bounds.min.x + bounds.max.x) * 0.5;
+  const front = bounds.max.z + depth * 0.035;
+  const skin = mat(skinTone || "#805640", 0.86);
+  const eyeWhite = new THREE.MeshStandardMaterial({ color: "#f3eee6", roughness: 0.48 });
+  const iris = new THREE.MeshStandardMaterial({ color: "#3e2b21", roughness: 0.46 });
+  const pupil = new THREE.MeshStandardMaterial({ color: "#101010", roughness: 0.35 });
+  const brow = mat(hairColor || "#171514", 0.96);
+  const mouthMat = mat("#54271f", 0.8);
+
+  const oval = (name, material, x, y, z, sx, sy, sz) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), material);
+    mesh.name = name;
+    mesh.scale.set(sx, sy, sz);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    head.add(mesh);
+    return mesh;
+  };
+
+  const eyeY = bounds.min.y + height * 0.625;
+  [-1, 1].forEach((side) => {
+    const eyeX = cx + side * width * 0.215;
+    oval("Courtside eye white", eyeWhite, eyeX, eyeY, front, width * 0.085, height * 0.042, depth * 0.038);
+    oval("Courtside iris", iris, eyeX + side * width * 0.012, eyeY, front + depth * 0.035, width * 0.040, height * 0.041, depth * 0.026);
+    oval("Courtside pupil", pupil, eyeX + side * width * 0.014, eyeY, front + depth * 0.055, width * 0.020, height * 0.027, depth * 0.014);
+
+    const eyebrowCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(eyeX - width * 0.105, eyeY + height * 0.105, front + depth * 0.02),
+      new THREE.Vector3(eyeX, eyeY + height * 0.13, front + depth * 0.035),
+      new THREE.Vector3(eyeX + width * 0.105, eyeY + height * 0.105, front + depth * 0.02)
+    ]);
+    const eyebrow = new THREE.Mesh(new THREE.TubeGeometry(eyebrowCurve, 14, width * 0.016, 6, false), brow);
+    eyebrow.name = "Courtside eyebrow";
+    head.add(eyebrow);
+
+    oval(
+      "Courtside ear",
+      skin,
+      cx + side * width * 0.515,
+      bounds.min.y + height * 0.48,
+      (bounds.min.z + bounds.max.z) * 0.5,
+      width * 0.07,
+      height * 0.11,
+      depth * 0.065
+    );
+  });
+
+  oval("Courtside nose bridge", skin, cx, bounds.min.y + height * 0.475, front + depth * 0.035, width * 0.046, height * 0.105, depth * 0.043);
+  oval("Courtside nose tip", skin, cx, bounds.min.y + height * 0.395, front + depth * 0.07, width * 0.064, height * 0.05, depth * 0.055);
+
+  const mouthCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(cx - width * 0.15, bounds.min.y + height * 0.255, front + depth * 0.032),
+    new THREE.Vector3(cx, bounds.min.y + height * 0.24, front + depth * 0.047),
+    new THREE.Vector3(cx + width * 0.15, bounds.min.y + height * 0.255, front + depth * 0.032)
+  ]);
+  const mouth = new THREE.Mesh(new THREE.TubeGeometry(mouthCurve, 14, width * 0.015, 6, false), mouthMat);
+  mouth.name = "Courtside mouth";
+  head.add(mouth);
+}
+
+function addBoneAlignedSocks(root, sockColor) {
+  const sockMaterial = mat(sockColor || "#f4f0e8", 0.9);
+  const cuffMaterial = mat("#d5d0c8", 0.9);
+  ["L", "R"].forEach((side) => {
+    const lowerLeg = findBone(root, "LowerLeg_" + side);
+    const foot = findBone(root, "Foot_" + side);
+    if (!lowerLeg || !foot) return;
+
+    const bounds = getBoneBounds(root, lowerLeg);
+    const ankle = lowerLeg.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
+    const kneeDirection = bounds.min.clone().add(bounds.max).multiplyScalar(0.5).sub(ankle);
+    const segmentLength = kneeDirection.length();
+    if (!Number.isFinite(segmentLength) || segmentLength < 0.04) return;
+    kneeDirection.normalize();
+
+    const sockLength = Math.min(0.19, Math.max(0.12, segmentLength * 0.62));
+    const radius = THREE.MathUtils.clamp((bounds.max.x - bounds.min.x) * 0.48, 0.032, 0.052);
+    const center = ankle.clone().addScaledVector(kneeDirection, sockLength * 0.56);
+    const sock = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius, radius * 1.04, sockLength, 20, 2, false),
+      sockMaterial
+    );
+    sock.name = "Courtside fitted sock " + side;
+    sock.position.copy(center);
+    sock.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), kneeDirection);
+    lowerLeg.add(sock);
+
+    const cuff = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * 0.98, 0.003, 6, 24),
+      cuffMaterial
+    );
+    cuff.name = "Courtside sock cuff " + side;
+    cuff.position.copy(center).addScaledVector(kneeDirection, sockLength * 0.48);
+    cuff.quaternion.copy(sock.quaternion);
+    lowerLeg.add(cuff);
+  });
+}
+
 function recolorKit(root, options) {
-  // The new Vinish Basketball Player GLB already contains authored face, hair,
-  // jersey, socks and sneakers. Preserve its face texture and recolor by the
-  // source material names instead of tinting every blue-looking mesh.
+  // Recolor only known source materials, preserving the mesh and UV textures.
   const materialColors = {
     skin_5: options.skinTone,
     hair_black: options.hairColor,
@@ -243,8 +347,11 @@ export function addPlayerAppearance(root, options = {}) {
   const athleteRig = !!(findBone(root, "Head") && findBone(root, "Hips"));
   if (athleteRig) {
     recolorKit(root, config);
-    // Keep the GLB's authored face, socks and sneakers; only swap the hair cut.
+    // The base athlete has a blank head and exposed ankles. Build visible
+    // facial features and fitted socks on the actual animated skeleton.
+    addAthleteFace(root, config.skinTone, config.hairColor);
     addHairStyle(root, config.hairColor, config.hairStyle);
+    addBoneAlignedSocks(root, config.sockColor);
     addJerseyNumbers(root, config.jerseyNumber);
     root.traverse((node) => {
       if (/ball/i.test(node.name) && !config.showBall) node.visible = false;
