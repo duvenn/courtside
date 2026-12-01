@@ -466,3 +466,43 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
  .header-right { gap:10px; }
  .profile-chip { padding-left:9px; }
 }
+
+
+/* Console-style touch controls for mobile basketball gameplay */
+.court3d-joystick{position:relative;width:132px;height:132px;border:1px solid rgba(255,255,255,.34);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.13),rgba(7,12,17,.78) 68%);box-shadow:inset 0 0 24px rgba(0,0,0,.45),0 8px 28px rgba(0,0,0,.25);touch-action:none;pointer-events:auto;display:grid;place-items:center}
+.court3d-stick-knob{position:absolute;width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.48);background:linear-gradient(145deg,rgba(105,116,125,.92),rgba(30,39,47,.96));box-shadow:0 4px 12px rgba(0,0,0,.45);pointer-events:none}
+.court3d-joystick small{position:absolute;bottom:17px;color:rgba(255,255,255,.55);font-size:7px;font-weight:900;letter-spacing:1.5px;pointer-events:none}
+.court3d-mobile-actions{grid-template-columns:repeat(3,68px);gap:7px}
+.court3d-mobile-actions button{height:43px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(16,24,31,.88);font-size:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.court3d-mobile-actions .court3d-action-shoot{width:68px;height:68px;grid-row:span 2;border-color:rgba(228,67,62,.8);background:radial-gradient(circle at 35% 25%,#e65a51,#8d2526);font-size:10px}
+.court3d-mobile-actions .court3d-action-sprint{border-color:rgba(228,67,62,.5)}
+.court3d-mobile-actions button:active{transform:scale(.94);background:#a92e30}
+@media(max-width:700px){
+ .court3d-mobile{align-items:flex-end;bottom:34px;left:18px;right:18px}
+ .court3d-joystick{width:124px;height:124px}
+ .court3d-mobile-actions{grid-template-columns:repeat(3,62px);gap:6px}
+ .court3d-mobile-actions button{width:62px;height:40px}
+ .court3d-mobile-actions .court3d-action-shoot{width:64px;height:64px}
+ .court3d-controls-legend{display:none!important}
+}
+@media(max-width:700px) and (orientation:landscape){
+ .court3d-topbar{height:36px;flex-basis:36px;padding:0 14px}
+ .court3d-brand b{font-size:16px}.court3d-brand span{font-size:6px}
+ .court3d-topbar button{height:26px;font-size:7px}
+ .court3d-hud{top:43px;left:12px;right:12px;gap:6px}
+ .court3d-hud>div:first-child{padding:5px 8px;gap:2px}
+ .court3d-hud>div:first-child b{font-size:14px}
+ .court3d-hud>div:first-child small{font-size:6px}
+ .court3d-hud>div:first-child span{font-size:6px}
+ .court3d-readout{padding:5px 8px;gap:2px}
+ .court3d-readout b{font-size:7px}.court3d-readout span{font-size:6px}
+ .court3d-help-toggle{height:25px;font-size:6px}
+ .court3d-mobile{bottom:27px;left:22px;right:22px}
+ .court3d-joystick{width:106px;height:106px}
+ .court3d-stick-knob{width:46px;height:46px}
+ .court3d-joystick small{bottom:12px;font-size:6px}
+ .court3d-mobile-actions{grid-template-columns:repeat(3,58px);gap:5px}
+ .court3d-mobile-actions button{width:58px;height:34px;font-size:7px}
+ .court3d-mobile-actions .court3d-action-shoot{width:58px;height:58px}
+ .court3d-footnote{height:19px;flex-basis:19px;font-size:5px}
+}
