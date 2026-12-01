@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import PlayerModel from "./PlayerModel.jsx";
+import TestCourt3D from "./TestCourt3D.jsx";
 import {
   Activity, CalendarDays, ChevronDown, Coins, Gamepad2, Lock,
   Menu, Shield, Trophy, UserRound, Users, X
@@ -151,7 +152,7 @@ function App() {
     setCareerOpen(false);
   };
 
-  return courtOpen ? <TestingCourt player={player} onExit={() => setCourtOpen(false)}/> : <div className="game-shell">
+  return courtOpen ? <TestCourt3D player={player} onExit={() => setCourtOpen(false)}/> : <div className="game-shell">
     <header className="game-header">
       <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">
         {menuOpen ? <X size={20}/> : <Menu size={20}/>}
