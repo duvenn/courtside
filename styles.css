@@ -1025,3 +1025,15 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   from { opacity:0; transform:translate(-50%,-7px); }
   to { opacity:1; transform:translate(-50%,0); }
 }
+
+
+.slot-edit-button {
+  display:flex; align-items:center; gap:7px; align-self:center;
+  padding:10px 12px; border:1px solid rgba(224,67,62,.38); border-radius:4px;
+  color:#f1e8e2; background:rgba(183,45,47,.12);
+  font-size:8px; font-weight:900; letter-spacing:.12em; cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.slot-edit-button b { margin-left:6px; color:#e65b55; font-size:13px; }
+.slot-edit-button:hover { background:rgba(183,45,47,.24); border-color:rgba(224,67,62,.72); transform:translateY(-1px); }
+.slot-edit-button:active { transform:scale(.97); }
