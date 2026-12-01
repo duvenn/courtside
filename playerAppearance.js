@@ -74,50 +74,47 @@ function makeFaceTexture() {
   return texture;
 }
 
-function addFaceAndHair(root, hairColor, hairStyle) {
-  const head = findBone(root, "Head") || findBone(root, "mixamorigHead");
+function addHairStyle(root, hairColor, hairStyle) {
+  const head = findBone(root, "Head");
   if (!head) return;
   const bounds = getBoneBounds(root, head);
   const width = Math.max(0.11, bounds.max.x - bounds.min.x);
   const height = Math.max(0.14, bounds.max.y - bounds.min.y);
   const depth = Math.max(0.11, bounds.max.z - bounds.min.z);
-  const x = (bounds.min.x + bounds.max.x) * 0.5;
-  const z = (bounds.min.z + bounds.max.z) * 0.5;
-
-  const decal = new THREE.Mesh(
-    new THREE.PlaneGeometry(width * 0.78, height * 0.60),
-    new THREE.MeshBasicMaterial({ map: makeFaceTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })
-  );
-  decal.name = "Courtside face decal";
-  decal.position.set(x, bounds.min.y + height * 0.54, bounds.max.z + 0.003);
-  head.add(decal);
-
-  const hair = mat(hairColor || "#171514", 0.95);
+  // Hide the source pack's default cut only; its face, skin, jersey and shoes remain intact.
+  root.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.forEach((material) => {
+      if ((material.name || "").toLowerCase() === "hair_black") material.visible = false;
+    });
+  });
+  const hair = mat(hairColor || "#171514", 0.94);
+  const capHeight = hairStyle === "buzz" ? 0.20 : hairStyle === "waves" ? 0.34 : 0.31;
   const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), hair);
-  cap.name = "Courtside hair cap";
-  cap.scale.set(width * 0.56, height * (hairStyle === "buzz" ? 0.25 : 0.32), depth * 0.57);
-  cap.position.set(x, bounds.max.y - height * 0.13, z);
+  cap.name = "Courtside custom hairstyle";
+  cap.scale.set(width * 0.56, height * capHeight, depth * 0.56);
+  cap.position.set((bounds.min.x + bounds.max.x) * .5, bounds.max.y - height * .12, (bounds.min.z + bounds.max.z) * .5);
   head.add(cap);
-
   if (hairStyle === "short-curls") {
-    const geometry = new THREE.SphereGeometry(Math.max(0.005, width * 0.055), 10, 8);
+    const geometry = new THREE.SphereGeometry(Math.max(.004, width * .047), 10, 8);
     for (let row = 0; row < 3; row += 1) {
       for (let col = -3; col <= 3; col += 1) {
         const curl = new THREE.Mesh(geometry, hair);
-        const dome = Math.max(0, 1 - (col * col) / 13 - ((row - 1) * (row - 1)) * 0.2);
-        curl.position.set(x + col * width * 0.105, bounds.max.y - height * 0.02 + dome * height * 0.035, z + (row - 1) * depth * 0.22);
+        const dome = Math.max(0, 1 - col * col / 13 - (row - 1) ** 2 * .2);
+        curl.position.set(cap.position.x + col * width * .105, bounds.max.y - height * .035 + dome * height * .045, cap.position.z + (row - 1) * depth * .19);
         head.add(curl);
       }
     }
   } else if (hairStyle === "waves") {
     for (let row = 0; row < 3; row += 1) {
       const points = [];
-      for (let step = 0; step <= 12; step += 1) {
-        const px = x - width * 0.48 + (step / 12) * width * 0.96;
-        const py = bounds.max.y - height * 0.045 + Math.sin(step * 1.25 + row * 0.7) * height * 0.018;
-        points.push(new THREE.Vector3(px, py, z + (row - 1) * depth * 0.19));
+      for (let step = 0; step <= 14; step += 1) {
+        const px = cap.position.x - width * .48 + step / 14 * width * .96;
+        const py = bounds.max.y - height * .025 + Math.sin(step * 1.25 + row * .7) * height * .018;
+        points.push(new THREE.Vector3(px, py, cap.position.z + (row - 1) * depth * .18));
       }
-      head.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 20, Math.max(0.002, width * 0.018), 5, false), hair));
+      head.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 24, Math.max(.002, width * .014), 5, false), hair));
     }
   }
 }
@@ -245,8 +242,8 @@ export function addPlayerAppearance(root, options = {}) {
   const athleteRig = !!(findBone(root, "Head") && findBone(root, "Hips"));
   if (athleteRig) {
     recolorKit(root, config);
-    // The GLB includes a real textured face, hair mesh, socks and shoes.
-    // Do not stack primitive geometry over those authored parts.
+    // Keep the GLB's textured face, socks and sneakers; only swap the hair cut.
+    addHairStyle(root, config.hairColor, config.hairStyle);
     addJerseyNumbers(root, config.jerseyNumber);
     if (!config.showBall) {
       root.traverse((node) => {
