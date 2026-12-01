@@ -26,6 +26,8 @@ function getSavedPlayer() {
     return {
       name: saved.player?.name || "ROOKIE",
       position: saved.player?.position || "PG",
+      skinTone: saved.player?.skinTone || "#805640",
+      jerseyNumber: saved.player?.jerseyNumber || "23",
       overall: saved.player?.overall || 68,
       coins: saved.player?.coins || 1200
     };
@@ -41,7 +43,7 @@ function Brand() {
   </div>;
 }
 
-function ModeTile({ mode, onSelect }) {
+function ModeTile({ mode, onSelect, player }) {
   const Icon = mode.icon;
   return <article className={"mode-tile " + (mode.art === "career" ? "mode-tile-active" : "")} aria-disabled={mode.art !== "career"} onClick={mode.art === "career" ? onSelect : undefined} onKeyDown={mode.art === "career" ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(); } } : undefined} tabIndex={mode.art === "career" ? 0 : -1}>
     <div className={"mode-art art-" + mode.art}>
@@ -67,7 +69,9 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
   const [draftName, setDraftName] = useState(player.name === "ROOKIE" ? "" : player.name);
-  const [draftPosition, setDraftPosition] = useState(player.position);\n  const [draftSkinTone, setDraftSkinTone] = useState(player.skinTone || "#805640");\n  const [draftJerseyNumber, setDraftJerseyNumber] = useState(String(player.jerseyNumber || "23"));
+  const [draftPosition, setDraftPosition] = useState(player.position);
+  const [draftSkinTone, setDraftSkinTone] = useState(player.skinTone || "#805640");
+  const [draftJerseyNumber, setDraftJerseyNumber] = useState(String(player.jerseyNumber || "23"));
 
   const openCareer = () => { setDraftName(player.name === "ROOKIE" ? "" : player.name); setDraftPosition(player.position || "PG"); setDraftSkinTone(player.skinTone || "#805640"); setDraftJerseyNumber(String(player.jerseyNumber || "23")); setCareerOpen(true); setMenuOpen(false); };
   const savePlayer = (event) => {
@@ -132,7 +136,7 @@ function App() {
           <div><span className="section-eyebrow">CHOOSE YOUR EXPERIENCE</span><h2>GAME MODES <small> / 04</small></h2></div>
           <div className="locked-counter"><Lock size={13}/> 1 MODE AVAILABLE</div>
         </div>
-        <div className="mode-grid">{MODES.map(mode => <ModeTile key={mode.id} mode={mode} onSelect={openCareer}/>)}</div>
+        <div className="mode-grid">{MODES.map(mode => <ModeTile key={mode.id} mode={mode} player={player} onSelect={openCareer}/>)}</div>
       </section>
 
       <section className="bottom-panels">
