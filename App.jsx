@@ -145,7 +145,7 @@ function App() {
       </section>
     </main>
 
-    <footer className="game-footer"><Brand/><span>COURTSIDE BASKETBALL CLUB</span><span>© 2026 COURTSIDE</span></footer>
+    <footer className="game-footer"><Brand/><span>COURTSIDE BASKETBALL CLUB</span><span>© 2026 COURTSIDE</span><span className="asset-credit">3D BASE CHARACTER: VINISH.DEV · CC BY 4.0</span></footer>
   </div>;
 }
 
