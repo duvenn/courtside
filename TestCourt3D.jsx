@@ -304,7 +304,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -356,7 +356,7 @@ export default function TestCourt3D({ player, onExit }) {
       if(clips.length){
         mixer=new THREE.AnimationMixer(rig);
         const idle=gltf.animations.find(c=>/idle|standing/i.test(c.name))||gltf.animations[0];
-        activeAction=mixer.clipAction(idle);activeAction.play();
+        activeAction=mixer.clipAction(idle);activeAction.play();state.anim=idle.name;
       }
     },undefined,err=>console.warn("Player model failed to load in test court",err));
 
@@ -377,7 +377,12 @@ export default function TestCourt3D({ player, onExit }) {
       if(!state.ballOwned||state.shot)return;
       const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
       const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
-      const start=new THREE.Vector3(state.x,kind==="layup"?1.32:1.36,state.z)
+      state.jumpDuration=kind==="layup"?.48:.56;
+      state.jumpPower=kind==="layup"?.78:.46;
+      state.jumpTimer=state.jumpDuration;
+      state.poseHold=kind==="pass"?.32:.72;
+      state.shotOrigin.set(state.x,0,state.z);
+      const start=new THREE.Vector3(state.x,(kind==="layup"?1.32:1.36)+state.jumpPower*.72,state.z)
         .addScaledVector(right,.34*state.handSide)
         .addScaledVector(forward,.22);
       let target;
@@ -613,7 +618,20 @@ export default function TestCourt3D({ player, onExit }) {
           state.pose=state.dribble?"dribble":"idle";
         }
       }
-      playerGroup.position.set(state.x,0,state.z);
+      let jumpHeight=0;
+      if(state.jumpTimer>0){
+        state.jumpTimer=Math.max(0,state.jumpTimer-dt);
+        const p=1-state.jumpTimer/state.jumpDuration;
+        jumpHeight=state.jumpPower*4*p*(1-p);
+      }
+      if(state.poseHold>0){
+        state.poseHold=Math.max(0,state.poseHold-dt);
+        if(state.poseHold===0&&!state.shot&&!state.isChargingShot){
+          state.pose=state.dribble?"dribble":"idle";
+          state.poseTime=0;
+        }
+      }
+      playerGroup.position.set(state.x,jumpHeight,state.z);
       playerGroup.rotation.y=state.heading+Math.PI;
 
       if(mixer){
@@ -725,7 +743,7 @@ export default function TestCourt3D({ player, onExit }) {
         const hoopZ=state.attackDirection*12.72;
         if(state.shotKind!=="pass"&&!state.shotScored&&previous.y>3.05&&ball.position.y<=3.05&&Math.hypot(ball.position.x,ball.position.z-hoopZ)<.092&&state.ballVelocity.y<0){
           state.shotScored=true;
-          const points = Math.hypot(state.x, state.z - hoopZ) > 6.65 ? 3 : 2;
+          const points = Math.hypot(state.shotOrigin.x, state.shotOrigin.z - hoopZ) > 6.65 ? 3 : 2;
           state.score += points;
           state.netPulse=1;
           setScore(state.score);
@@ -771,6 +789,7 @@ export default function TestCourt3D({ player, onExit }) {
           state.dribbleMode=false;
           state.ballVelocity.set(0,0,0);
           state.pose="idle";
+          state.poseHold=0;
           state.moveType="";
           state.handSide=1;
           if(!state.shotScored&&state.shotKind!=="pass"){
