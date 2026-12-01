@@ -506,3 +506,33 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
  .court3d-mobile-actions .court3d-action-shoot{width:58px;height:58px}
  .court3d-footnote{height:19px;flex-basis:19px;font-size:5px}
 }
+
+
+/* Active input mode: touch controls only for touch, keyboard legend only for keyboard */
+.court3d-screen[data-input-mode="touch"] .court3d-controls-legend { display:none !important; }
+.court3d-screen[data-input-mode="keyboard"] .court3d-mobile { display:none !important; }
+.court3d-screen[data-input-mode="touch"] .court3d-mobile {
+  position:absolute; z-index:5; left:clamp(18px,4vw,48px); right:clamp(18px,4vw,48px);
+  bottom:clamp(28px,5vh,48px); display:flex; align-items:flex-end;
+  justify-content:space-between; pointer-events:none;
+}
+.court3d-screen[data-input-mode="touch"] .court3d-joystick { display:grid; }
+.court3d-screen[data-input-mode="touch"] .court3d-mobile-actions { display:grid; }
+.court3d-screen[data-input-mode="keyboard"] .court3d-controls-legend { display:flex; }
+@media(max-width:700px) {
+  .court3d-screen[data-input-mode="keyboard"] .court3d-controls-legend {
+    display:flex; bottom:12px; max-width:calc(100vw - 24px); gap:4px; padding:7px;
+  }
+  .court3d-screen[data-input-mode="keyboard"] .court3d-controls-legend span { font-size:6px; padding:0 4px; }
+  .court3d-screen[data-input-mode="touch"] .court3d-controls-legend { display:none !important; }
+}
+@media(max-width:700px) and (orientation:portrait) {
+  .court3d-screen[data-input-mode="touch"] .court3d-mobile {
+    bottom:30px; left:14px; right:14px; align-items:flex-end;
+  }
+  .court3d-screen[data-input-mode="touch"] .court3d-joystick { width:112px; height:112px; }
+  .court3d-screen[data-input-mode="touch"] .court3d-stick-knob { width:48px; height:48px; }
+  .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions { grid-template-columns:repeat(3,54px); gap:5px; }
+  .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions button { width:54px; height:36px; font-size:7px; }
+  .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions .court3d-action-shoot { width:56px; height:56px; }
+}
