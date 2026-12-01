@@ -256,8 +256,11 @@ export default function TestCourt3D({ player, onExit }) {
     const state={x:0,z:5,vx:0,vz:0,heading:0,attackDirection:-1,cameraYaw:0,inputYaw:0,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
-    camera.position.set(0,initialPortrait?13.2:8.8,state.z+(initialPortrait?12.2:9.2));
-    camera.lookAt(0,1.1,state.z-(initialPortrait?6.2:5.2));
+    const initialDistance=initialPortrait?11:8.3;
+    const initialHeight=initialPortrait?7.5:6;
+    const initialLookAhead=initialPortrait?5.5:4.3;
+    camera.position.set(0,initialHeight,state.z+initialDistance);
+    camera.lookAt(0,1.2,state.z-initialLookAhead);
     const loader=new GLTFLoader();
     loader.load(MODEL_URL,gltf=>{
       if(disposed)return;
@@ -406,9 +409,9 @@ export default function TestCourt3D({ player, onExit }) {
       const portrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
       // A 2K Low-inspired framing: lower than the previous prototype, closer to
       // the action, with enough lead to keep the attacking half-court readable.
-      const cameraDistance=portrait?12.8:9.2;
-      const cameraHeight=portrait?8.8:6.9;
-      const lookAhead=portrait?6.8:5.1;
+      const cameraDistance=portrait?11:8.3;
+      const cameraHeight=portrait?7.5:6;
+      const lookAhead=portrait?5.5:4.3;
       const cameraTrackX=state.x*.62;
       const lookTrackX=state.x*.42;
       const desiredCamera=new THREE.Vector3(cameraTrackX,cameraHeight,state.z).addScaledVector(cameraForward,-cameraDistance);
