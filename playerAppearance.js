@@ -17,6 +17,7 @@ function getBoneBounds(root, bone) {
   let count = 0;
   root.traverse((node) => {
     if (!node.isSkinnedMesh || !node.skeleton) return;
+    node.skeleton.update();
     const index = node.skeleton.bones.indexOf(bone);
     const skinIndex = node.geometry.getAttribute("skinIndex");
     const skinWeight = node.geometry.getAttribute("skinWeight");
