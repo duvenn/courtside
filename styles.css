@@ -926,3 +926,32 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   .court3d-hud { grid-template-columns:minmax(75px,1fr) 49px minmax(70px,1fr) auto; }
   .court3d-help-toggle { font-size:6px; padding:6px 5px; }
 }
+
+
+/* Courtside presentation polish */
+.game-shell { background:radial-gradient(ellipse at 78% 9%,rgba(120,38,39,.12),transparent 35%),radial-gradient(ellipse at 50% -30%,#252a2c 0%,#0b0d0e 55%); }
+.game-header { backdrop-filter:blur(18px); box-shadow:0 10px 30px rgba(0,0,0,.14); }
+.feature-stage { box-shadow:0 22px 60px rgba(0,0,0,.23); }
+.feature-stage:after { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; border:1px solid rgba(255,255,255,.045); }
+.hero-player { animation: courtside-player-float 5.2s ease-in-out infinite; transform-origin:50% 100%; }
+@keyframes courtside-player-float { 0%,100% { transform:translateY(0) rotate(-.25deg); } 50% { transform:translateY(-5px) rotate(.25deg); } }
+.mode-tile { transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+.mode-tile-active:hover { box-shadow:0 15px 35px rgba(0,0,0,.28); }
+.open-test-court,.career-submit,.profile-choice,.position-option,.hair-style-option {
+  transition:background .18s ease,border-color .18s ease,transform .18s ease,filter .18s ease;
+}
+.open-test-court:hover,.career-submit:hover { filter:brightness(1.12); transform:translateY(-1px); }
+.profile-choice:hover,.position-option:hover,.hair-style-option:hover { border-color:rgba(228,67,62,.65); }
+.career-modal { border-color:rgba(228,67,62,.23); box-shadow:0 34px 120px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.025); }
+.career-modal-top { position:sticky; top:-25px; z-index:4; padding-top:2px; background:linear-gradient(180deg,#171b21 72%,rgba(23,27,33,0)); }
+.court3d-hud { animation:courtside-hud-enter .35s ease-out both; }
+.court3d-shot-meter { animation:courtside-hud-enter .45s .06s ease-out both; }
+.court3d-score-card { transition:transform .16s ease,border-color .16s ease; }
+.court3d-score-card strong { text-shadow:0 0 20px rgba(226,62,58,.25); }
+.court3d-mobile-actions button:active { transform:scale(.96); filter:brightness(1.25); }
+.court3d-joystick:active,.court3d-handle-stick:active { border-color:rgba(228,67,62,.65); }
+@keyframes courtside-hud-enter { from { opacity:0; transform:translateY(-7px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) {
+  .hero-player,.court3d-hud,.court3d-shot-meter { animation:none!important; }
+  *,*::before,*::after { scroll-behavior:auto!important; transition-duration:.01ms!important; }
+}
