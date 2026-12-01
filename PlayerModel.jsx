@@ -4,9 +4,9 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const PLAYER_GLB = "/models/courtside-player.glb";
 
-function makeFallbackPlayer() {
+function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23") {
   const group = new THREE.Group();
-  const skin = new THREE.MeshStandardMaterial({ color: 0x95694f, roughness: 0.82 });
+  const skin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.82 });
   const jersey = new THREE.MeshStandardMaterial({ color: 0xc93635, roughness: 0.72 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xf2e9dc, roughness: 0.7 });
   const shorts = new THREE.MeshStandardMaterial({ color: 0x202a35, roughness: 0.8 });
@@ -76,7 +76,7 @@ function makeFallbackPlayer() {
 }
 
 
-function addBasketballUniform(player) {
+function addBasketballUniform(player, jerseyNumber = "23") {
   const jerseyMat = new THREE.MeshStandardMaterial({ color: 0xb92f32, roughness: 0.68, metalness: 0.02 });
   const shortsMat = new THREE.MeshStandardMaterial({ color: 0x171c22, roughness: 0.78 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0xf0e9dc, roughness: 0.55 });
@@ -145,7 +145,7 @@ function addBasketballUniform(player) {
   ctx.font = "900 164px Arial";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText("23", 128, 132);
+  ctx.fillText(String(jerseyNumber).slice(0, 2), 128, 132);
   const numberTexture = new THREE.CanvasTexture(canvas);
   numberTexture.colorSpace = THREE.SRGBColorSpace;
   const number = new THREE.Mesh(
@@ -186,7 +186,7 @@ function addBasketballUniform(player) {
   ballHolder.add(ball);
 }
 
-export default function PlayerModel({ compact = false }) {
+export default function PlayerModel({ compact = false, skinTone = "#805640", jerseyNumber = "23" }) {
   const host = useRef(null);
 
   useEffect(() => {
@@ -250,7 +250,7 @@ export default function PlayerModel({ compact = false }) {
     observer.observe(element);
 
     // Show a locally generated fallback immediately; replace it only after the rig loads.
-    player = makeFallbackPlayer();
+    player = makeFallbackPlayer(skinTone, jerseyNumber);
     scene.add(player);
     const fallbackPlayer = player;
 
@@ -282,13 +282,13 @@ export default function PlayerModel({ compact = false }) {
           if (obj.material) {
             const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
             mats.forEach((mat) => {
-              if (mat.color) mat.color.set(0x805640);
+              if (mat.color) mat.color.set(skinTone);
               if ("roughness" in mat) mat.roughness = Math.min(mat.roughness ?? 0.7, 0.82);
               if ("metalness" in mat) mat.metalness = 0;
             });
           }
         });
-        addBasketballUniform(player);
+        addBasketballUniform(player, jerseyNumber);
         scene.add(player);
         mixer = new THREE.AnimationMixer(player);
         const idle = gltf.animations.find((clip) => /idle/i.test(clip.name)) || gltf.animations[0];
@@ -331,7 +331,7 @@ export default function PlayerModel({ compact = false }) {
         }
       });
     };
-  }, [compact]);
+  }, [compact, skinTone, jerseyNumber]);
 
   return <div className={compact ? "player-model player-model-compact" : "player-model"} ref={host} aria-label="Basketball player preview" />;
 }
