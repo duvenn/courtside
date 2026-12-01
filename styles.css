@@ -444,3 +444,25 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
  .court3d-mobile-actions{display:grid;grid-template-columns:repeat(2,64px);gap:5px;pointer-events:auto}.court3d-mobile-actions button{height:38px;font-size:8px;letter-spacing:.5px}
  .court3d-footnote{font-size:6px}.court3d-help-toggle{font-size:7px;padding:0 8px}
 }
+
+
+/* Device identification and independent local player profiles */
+.device-chip { display:grid; gap:3px; padding:0 12px; border-left:1px solid var(--line); color:#e5e5e1; }
+.device-chip span { font-size:8px; font-weight:900; letter-spacing:1.1px; }
+.device-chip small { color:#7e8586; font-size:6px; font-weight:800; letter-spacing:.7px; white-space:nowrap; }
+.profile-switch-trigger { border:0; background:transparent; cursor:pointer; text-align:left; font:inherit; }
+.profile-switch-trigger:hover .profile-monogram { border-color:var(--red); }
+.profile-list { display:grid; gap:8px; padding:18px 0; max-height:300px; overflow:auto; }
+.profile-choice { display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 12px; border:1px solid #343a43; background:#10141a; color:#f5f3ef; text-align:left; cursor:pointer; }
+.profile-choice.selected { border-color:#e14a46; background:#261719; }
+.profile-choice-avatar { display:grid; place-items:center; width:38px; height:38px; flex:0 0 38px; background:#2a3036; color:#fff; font:900 21px var(--display); }
+.profile-choice>span:nth-child(2) { display:grid; gap:5px; min-width:0; }
+.profile-choice b { font-size:12px; letter-spacing:.5px; }
+.profile-choice small { color:#8c949d; font-size:8px; font-weight:800; letter-spacing:.8px; }
+.profile-choice i { margin-left:auto; color:#e47770; font-size:8px; font-style:normal; font-weight:900; letter-spacing:1px; }
+@media(max-width:700px) {
+ .game-header { gap:12px; }
+ .device-chip { display:none; }
+ .header-right { gap:10px; }
+ .profile-chip { padding-left:9px; }
+}
