@@ -197,7 +197,6 @@ function addBoneAlignedSocks(root, sockColor) {
     const foot = findBone(root, "Foot_" + side);
     if (!lowerLeg || !foot) return;
 
-    const bounds = getBoneBounds(root, lowerLeg);
     const ankle = lowerLeg.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
     // The lower-leg bone origin is its knee pivot. Use the actual foot-bone
     // offset to determine the full calf direction and length.
