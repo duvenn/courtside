@@ -39,9 +39,22 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23") {
     return mesh;
   };
 
-  // A fully connected, visible fallback player while the external rig loads.
+  // A readable fallback player, including a proper face, hair texture, socks and shoe details.
   sphere("head", 0, 3.42, 0, 0.235, 0.29, 0.22, skin);
+  sphere("ear left", -0.226, 3.42, 0.002, 0.046, 0.074, 0.045, skin);
+  sphere("ear right", 0.226, 3.42, 0.002, 0.046, 0.074, 0.045, skin);
   sphere("hair", 0, 3.61, -0.015, 0.245, 0.15, 0.23, hair);
+  sphere("left eye white", -0.082, 3.47, 0.205, 0.052, 0.032, 0.018, trim);
+  sphere("right eye white", 0.082, 3.47, 0.205, 0.052, 0.032, 0.018, trim);
+  sphere("left iris", -0.082, 3.468, 0.222, 0.019, 0.023, 0.009, hair);
+  sphere("right iris", 0.082, 3.468, 0.222, 0.019, 0.023, 0.009, hair);
+  capsule("left eyebrow", [-0.135,3.526,0.202], [-0.035,3.53,0.205], 0.012, hair);
+  capsule("right eyebrow", [0.035,3.53,0.205], [0.135,3.526,0.202], 0.012, hair);
+  sphere("nose", 0, 3.405, 0.22, 0.031, 0.048, 0.03, skin);
+  capsule("mouth", [-0.055,3.345,0.205], [0.055,3.345,0.205], 0.009, seam);
+  for (let i = -3; i <= 3; i += 1) {
+    sphere("hair curl", i * 0.058, 3.69 - Math.abs(i) * 0.003, 0.105, 0.045, 0.05, 0.043, hair);
+  }
   capsule("neck", [0,3.12,0], [0,3.27,0], 0.105, skin);
   sphere("jersey torso", 0, 2.57, 0, 0.43, 0.58, 0.25, jersey);
   sphere("jersey hem", 0, 2.12, 0, 0.39, 0.12, 0.24, jersey);
@@ -56,8 +69,12 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23") {
   capsule("left shin", [-0.22,1.17,0.015], [-0.24,0.38,0.03], 0.105, skin);
   capsule("right thigh", [0.19,1.83,0], [0.22,1.17,0.015], 0.145, skin);
   capsule("right shin", [0.22,1.17,0.015], [0.24,0.38,0.03], 0.105, skin);
+  capsule("left sock", [-0.24,0.39,0.02], [-0.24,0.66,0.02], 0.105, trim);
+  capsule("right sock", [0.24,0.39,0.02], [0.24,0.66,0.02], 0.105, trim);
   sphere("left sneaker", -0.27, 0.19, 0.11, 0.2, 0.12, 0.34, shoes);
   sphere("right sneaker", 0.27, 0.19, 0.11, 0.2, 0.12, 0.34, shoes);
+  sphere("left sole", -0.27, 0.112, 0.13, 0.205, 0.035, 0.345, trim);
+  sphere("right sole", 0.27, 0.112, 0.13, 0.205, 0.035, 0.345, trim);
   sphere("basketball", 0.91, 1.94, 0.1, 0.23, 0.23, 0.23, ballMat);
   const ballLine1 = new THREE.Mesh(new THREE.TorusGeometry(0.231, 0.008, 6, 40), seam);
   ballLine1.position.set(0.91,1.94,0.1);
@@ -141,6 +158,8 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
     let frame = 0;
     let player = null;
     let animateRig = null;
+    let mixer = null;
+    let activeAction = null;
     const clock = new THREE.Clock();
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(compact ? 29 : 32, 1, 0.1, 100);
@@ -217,25 +236,26 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         const scale = targetHeight / Math.max(size.y, 0.001);
         player.scale.setScalar(scale);
         player.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
-        // The source rig is a blue mannequin. Give its exposed body a natural skin tone
-        // before adding the uniform so the jersey and shorts keep their own colors.
         player.traverse((obj) => {
           if (!obj.isMesh) return;
           obj.castShadow = true;
           obj.receiveShadow = true;
-          if (obj.material) {
-            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-            mats.forEach((mat) => {
-              if (mat.color) mat.color.set(skinTone);
-              if ("roughness" in mat) mat.roughness = Math.min(mat.roughness ?? 0.7, 0.82);
-              if ("metalness" in mat) mat.metalness = 0;
-            });
-          }
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.filter(Boolean).forEach((mat) => {
+            if ("roughness" in mat) mat.roughness = Math.min(mat.roughness ?? 0.7, 0.88);
+            if ("metalness" in mat) mat.metalness = 0;
+          });
         });
         addPlayerAppearance(player, { skinTone, jerseyNumber, hairColor, hairStyle, showBall: true });
         scene.add(player);
-        // Courtside-authored procedural idle. This is our own animation layer, not a premade clip.
-        animateRig = createCourtsideIdle(player);
+        if (gltf.animations?.length) {
+          mixer = new THREE.AnimationMixer(player);
+          const idle = gltf.animations.find((clip) => /idle|standing/i.test(clip.name)) || gltf.animations[0];
+          activeAction = mixer.clipAction(idle);
+          activeAction.play();
+        } else {
+          animateRig = createCourtsideIdle(player);
+        }
       },
       undefined,
       (error) => {
@@ -246,7 +266,8 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
     const render = () => {
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
-      if (animateRig) animateRig(elapsed);
+      if (mixer) mixer.update(delta);
+      else if (animateRig) animateRig(elapsed);
       if (player === fallbackPlayer) {
         player.rotation.y = Math.sin(elapsed * 0.32) * 0.018;
         player.position.y = Math.sin(elapsed * 1.35) * 0.012;
