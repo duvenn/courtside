@@ -1037,3 +1037,48 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 .slot-edit-button b { margin-left:6px; color:#e65b55; font-size:13px; }
 .slot-edit-button:hover { background:rgba(183,45,47,.24); border-color:rgba(224,67,62,.72); transform:translateY(-1px); }
 .slot-edit-button:active { transform:scale(.97); }
+
+
+/* MyCAREER kit customization */
+.career-kit-options {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+  padding:13px 14px;
+  border:1px solid rgba(255,255,255,.075);
+  background:rgba(255,255,255,.018);
+}
+.kit-color-options {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+  min-height:34px;
+  padding-top:2px;
+}
+.kit-color-option {
+  position:relative;
+  width:24px;
+  height:24px;
+  flex:0 0 24px;
+  border:2px solid rgba(255,255,255,.18);
+  border-radius:50%;
+  cursor:pointer;
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+.kit-color-option:after {
+  content:"";
+  position:absolute;
+  inset:-5px;
+  border:1px solid transparent;
+  border-radius:50%;
+  transition:border-color .16s ease;
+}
+.kit-color-option.selected { border-color:#fff; transform:scale(1.06); box-shadow:0 0 0 2px rgba(0,0,0,.45); }
+.kit-color-option.selected:after { border-color:rgba(228,67,62,.9); }
+.kit-color-option:focus-visible { outline:2px solid #e4433e; outline-offset:4px; }
+@media(max-width:600px) {
+  .career-kit-options { grid-template-columns:1fr; gap:9px; padding:10px 11px; }
+  .kit-color-options { min-height:30px; }
+  .kit-color-option { width:22px; height:22px; flex-basis:22px; }
+}
