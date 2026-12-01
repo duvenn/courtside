@@ -119,6 +119,112 @@ function addHairStyle(root, hairColor, hairStyle) {
   }
 }
 
+
+function addAthleteFace(root, skinTone, hairColor) {
+  const head = findBone(root, "Head");
+  if (!head) return;
+  const bounds = getBoneBounds(root, head);
+  const width = Math.max(0.11, bounds.max.x - bounds.min.x);
+  const height = Math.max(0.14, bounds.max.y - bounds.min.y);
+  const depth = Math.max(0.11, bounds.max.z - bounds.min.z);
+  const cx = (bounds.min.x + bounds.max.x) * 0.5;
+  const frontZ = bounds.max.z + depth * 0.045;
+  const eyeY = bounds.min.y + height * 0.62;
+  const mouthY = bounds.min.y + height * 0.27;
+  const skin = mat(skinTone || "#805640", 0.86);
+  const eyeWhite = new THREE.MeshStandardMaterial({ color: "#f4eee7", roughness: 0.52 });
+  const iris = new THREE.MeshStandardMaterial({ color: "#34251d", roughness: 0.45 });
+  const pupil = new THREE.MeshStandardMaterial({ color: "#090909", roughness: 0.32 });
+  const brow = mat(hairColor || "#171514", 0.98);
+  const lip = mat("#512820", 0.76);
+
+  const addOval = (name, material, x, y, z, sx, sy, sz) => {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), material);
+    mesh.name = name;
+    mesh.scale.set(sx, sy, sz);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = true;
+    head.add(mesh);
+    return mesh;
+  };
+
+  [-1, 1].forEach((side) => {
+    const ex = cx + side * width * 0.215;
+    addOval("Courtside eye white", eyeWhite, ex, eyeY, frontZ, width * 0.095, height * 0.042, depth * 0.035);
+    addOval("Courtside iris", iris, ex + side * width * 0.012, eyeY, frontZ + depth * 0.032, width * 0.041, height * 0.042, depth * 0.022);
+    addOval("Courtside pupil", pupil, ex + side * width * 0.014, eyeY, frontZ + depth * 0.05, width * 0.021, height * 0.028, depth * 0.013);
+    const browPoints = [
+      new THREE.Vector3(ex - width * 0.10, eyeY + height * 0.105, frontZ + depth * 0.025),
+      new THREE.Vector3(ex, eyeY + height * 0.13, frontZ + depth * 0.035),
+      new THREE.Vector3(ex + width * 0.10, eyeY + height * 0.105, frontZ + depth * 0.025)
+    ];
+    const browCurve = new THREE.CatmullRomCurve3(browPoints);
+    const browMesh = new THREE.Mesh(new THREE.TubeGeometry(browCurve, 12, width * 0.018, 6, false), brow);
+    browMesh.name = "Courtside eyebrow";
+    head.add(browMesh);
+
+    const ear = addOval(
+      "Courtside ear",
+      skin,
+      cx + side * width * 0.51,
+      bounds.min.y + height * 0.48,
+      (bounds.min.z + bounds.max.z) * 0.5,
+      width * 0.085,
+      height * 0.115,
+      depth * 0.07
+    );
+  });
+
+  addOval("Courtside nose bridge", skin, cx, bounds.min.y + height * 0.47, frontZ + depth * 0.035, width * 0.052, height * 0.115, depth * 0.048);
+  addOval("Courtside nose tip", skin, cx, bounds.min.y + height * 0.39, frontZ + depth * 0.08, width * 0.07, height * 0.05, depth * 0.055);
+
+  const mouthPoints = [
+    new THREE.Vector3(cx - width * 0.16, mouthY + height * 0.01, frontZ + depth * 0.035),
+    new THREE.Vector3(cx, mouthY - height * 0.015, frontZ + depth * 0.045),
+    new THREE.Vector3(cx + width * 0.16, mouthY + height * 0.01, frontZ + depth * 0.035)
+  ];
+  const mouth = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(mouthPoints), 14, width * 0.017, 6, false), lip);
+  mouth.name = "Courtside mouth";
+  head.add(mouth);
+}
+
+function addBoneAlignedSocks(root, sockColor) {
+  const sockMaterial = mat(sockColor || "#f4f0e8", 0.9);
+  ["L", "R"].forEach((side) => {
+    const lowerLeg = findBone(root, "LowerLeg_" + side);
+    const foot = findBone(root, "Foot_" + side);
+    if (!lowerLeg || !foot) return;
+
+    const bounds = getBoneBounds(root, lowerLeg);
+    const ankle = lowerLeg.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
+    const kneeDirection = bounds.min.clone().add(bounds.max).multiplyScalar(0.5).sub(ankle);
+    const segmentLength = kneeDirection.length();
+    if (!Number.isFinite(segmentLength) || segmentLength < 0.04) return;
+    kneeDirection.normalize();
+
+    const sockLength = Math.min(0.19, Math.max(0.12, segmentLength * 0.64));
+    const center = ankle.clone().addScaledVector(kneeDirection, sockLength * 0.55);
+    const radius = 0.043;
+    const sock = new THREE.Mesh(
+      new THREE.CylinderGeometry(radius * 0.98, radius * 1.04, sockLength, 20, 2, false),
+      sockMaterial
+    );
+    sock.name = "Courtside sock " + side;
+    sock.position.copy(center);
+    sock.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), kneeDirection);
+    lowerLeg.add(sock);
+
+    const cuff = new THREE.Mesh(
+      new THREE.TorusGeometry(radius * 0.98, 0.0032, 6, 24),
+      mat("#d8d3ca", 0.92)
+    );
+    cuff.name = "Courtside sock cuff " + side;
+    cuff.position.copy(center).addScaledVector(kneeDirection, sockLength * 0.48);
+    cuff.quaternion.copy(sock.quaternion);
+    lowerLeg.add(cuff);
+  });
+}
+
 function recolorKit(root, options) {
   // The new Vinish Basketball Player GLB already contains authored face, hair,
   // jersey, socks and sneakers. Preserve its face texture and recolor by the
@@ -242,8 +348,10 @@ export function addPlayerAppearance(root, options = {}) {
   const athleteRig = !!(findBone(root, "Head") && findBone(root, "Hips"));
   if (athleteRig) {
     recolorKit(root, config);
-    // Keep the GLB's textured face, socks and sneakers; only swap the hair cut.
+    // Fit facial features and cosmetic hair directly to the athlete's Head bone.
+    addAthleteFace(root, config.skinTone, config.hairColor);
     addHairStyle(root, config.hairColor, config.hairStyle);
+    addBoneAlignedSocks(root, config.sockColor);
     addJerseyNumbers(root, config.jerseyNumber);
     if (!config.showBall) {
       root.traverse((node) => {
