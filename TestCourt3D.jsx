@@ -528,7 +528,10 @@ export default function TestCourt3D({ player, onExit }) {
     const knob=e.currentTarget.querySelector(".court3d-stick-knob");
     if(knob)knob.style.transform="translate(0,0)";
   };
-  const actionKey=(key)=>{window.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));};
+  const actionKey=(key)=>{
+    window.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));
+    window.dispatchEvent(new KeyboardEvent("keyup",{key,bubbles:true}));
+  };
   return <div className="court3d-screen" data-input-mode={inputMode}>
     <div className="court3d-topbar"><div className="court3d-brand"><b>COURTSIDE</b><span>LAB / 3D PLAYER TEST</span></div><button onClick={onExit}>← EXIT COURT</button></div>
     <div className="court3d-hud"><div><span>MYCAREER TEST</span><b>{player.name}</b><small>{player.position} · {player.overall} OVR · #{player.jerseyNumber}</small></div><div className="court3d-readout"><b>{status}</b><span>{action}</span></div><button className="court3d-help-toggle" onClick={()=>setHelp(v=>!v)}>CONTROLS {help?"−":"+"}</button></div>
