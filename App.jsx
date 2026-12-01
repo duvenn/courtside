@@ -287,7 +287,7 @@ function App() {
         <div className="career-modal-foot"><span>PROFILE {savedProfiles.profiles.findIndex(p => p.id === savedProfiles.activeId) + 1} · SAVED ON THIS DEVICE</span><span>CS / MYCAREER 001</span></div>
       </section>
     </div>}
-    <footer className="game-footer"><Brand/><span>COURTSIDE BASKETBALL CLUB</span><span>© 2026 COURTSIDE</span><span className="asset-credit">3D BASE CHARACTER: VINISH.DEV · CC BY 4.0</span></footer>
+    <footer className="game-footer"><Brand/><span>COURTSIDE BASKETBALL CLUB</span><span>© 2026 COURTSIDE</span><span className="asset-credit">3D ASSETS: BASKETBALL PLAYER, BASKETBALL & HOOP BY VINISH.DEV · CC BY 4.0 · MODIFIED</span></footer>
   </div>;
 }
 
