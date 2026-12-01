@@ -49,32 +49,32 @@ function addFaceAndHair(root, { skinTone, hairColor, hairStyle }) {
 
     const eyeSocket = mesh(new THREE.SphereGeometry(0.014, 16, 12), eyeWhite, "Eye");
     eyeSocket.scale.set(1.08, 0.72, 0.62);
-    eyeSocket.position.set(side * 0.031, 0.091, 0.124);
+    eyeSocket.position.set(side * 0.031, 0.091, 0.084);
     face.add(eyeSocket);
 
     const irisMesh = mesh(new THREE.SphereGeometry(0.0074, 12, 10), iris, "Iris");
-    irisMesh.position.set(side * 0.031, 0.09, 0.134);
+    irisMesh.position.set(side * 0.031, 0.09, 0.094);
     face.add(irisMesh);
 
     const pupilMesh = mesh(new THREE.SphereGeometry(0.0038, 10, 8), pupil, "Pupil");
-    pupilMesh.position.set(side * 0.031, 0.09, 0.14);
+    pupilMesh.position.set(side * 0.031, 0.09, 0.1);
     face.add(pupilMesh);
 
     const eyebrow = mesh(new THREE.BoxGeometry(0.034, 0.006, 0.008), brow, "Eyebrow");
-    eyebrow.position.set(side * 0.031, 0.112, 0.123);
+    eyebrow.position.set(side * 0.031, 0.112, 0.086);
     eyebrow.rotation.z = side * -0.055;
     face.add(eyebrow);
   });
 
   const nose = mesh(new THREE.SphereGeometry(0.014, 14, 12), skin, "Nose");
   nose.scale.set(0.72, 1.1, 0.85);
-  nose.position.set(0, 0.061, 0.135);
+  nose.position.set(0, 0.061, 0.095);
   face.add(nose);
 
   const mouthCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.018, 0.027, 0.123),
-    new THREE.Vector3(0, 0.024, 0.128),
-    new THREE.Vector3(0.018, 0.027, 0.123),
+    new THREE.Vector3(-0.018, 0.027, 0.083),
+    new THREE.Vector3(0, 0.024, 0.088),
+    new THREE.Vector3(0.018, 0.027, 0.083),
   ]);
   const mouth = mesh(new THREE.TubeGeometry(mouthCurve, 12, 0.0027, 5, false), lip, "Mouth");
   face.add(mouth);
@@ -102,11 +102,22 @@ function addFaceAndHair(root, { skinTone, hairColor, hairStyle }) {
         face.add(curl);
       }
     }
-    // Slightly irregular front edge keeps the hairline from looking like a smooth helmet.
     for (let i = -2; i <= 2; i += 1) {
       const curl = mesh(new THREE.SphereGeometry(0.011, 10, 8), hair, "Front hairline");
       curl.position.set(i * 0.025, 0.108 + Math.abs(i) * 0.002, 0.068);
       face.add(curl);
+    }
+  } else if (hairStyle === "waves") {
+    for (let row = 0; row < 4; row += 1) {
+      const z = 0.044 - row * 0.027;
+      const points = [];
+      for (let step = 0; step <= 12; step += 1) {
+        const x = -0.069 + step * 0.0115;
+        const y = 0.176 - (x * x) * 1.2 + Math.sin(step * 1.2 + row * 0.6) * 0.003;
+        points.push(new THREE.Vector3(x, y, z));
+      }
+      const ridge = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 20, 0.004, 5, false), brow, "Hair wave");
+      face.add(ridge);
     }
   }
 }
