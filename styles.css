@@ -971,3 +971,50 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   .court3d-resource-bars span { font-size:6px; }
   .court3d-resource-bars i { height:4px; }
 }
+
+
+/* Full-interface motion and interaction system */
+.game-shell { animation:cs-app-in .48s cubic-bezier(.2,.75,.25,1) both; }
+.game-header { position:sticky; top:0; z-index:30; }
+.brand-mark { transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease; }
+.brand:hover .brand-mark { transform:rotate(-7deg) scale(1.04); box-shadow:0 0 26px rgba(210,54,55,.22); }
+.nav-link { transition:color .18s ease,background .18s ease,transform .18s ease,border-color .18s ease; }
+.nav-link:not(:disabled):active { transform:scale(.97); }
+.feature-stage { animation:cs-stage-in .62s .05s cubic-bezier(.2,.75,.25,1) both; }
+.stage-copy { animation:cs-copy-in .62s .16s cubic-bezier(.2,.75,.25,1) both; }
+.stage-art { transform-origin:50% 100%; animation:cs-art-in .8s .1s cubic-bezier(.2,.75,.25,1) both; }
+.arena-light { animation:cs-light-breathe 5s ease-in-out infinite alternate; }
+.arena-light.light-two { animation-delay:1.8s; }
+.stage-number { animation:cs-number-in .9s .35s ease-out both; }
+.mode-tile { animation:cs-tile-in .48s ease-out both; }
+.mode-tile:nth-child(2) { animation-delay:.06s; }
+.mode-tile:nth-child(3) { animation-delay:.12s; }
+.mode-tile:nth-child(4) { animation-delay:.18s; }
+.mode-art { transition:filter .25s ease,transform .28s cubic-bezier(.2,.8,.2,1); }
+.mode-tile-active:hover .mode-art { filter:brightness(1.08); }
+.mode-tile-active:hover .mode-illustration { transform:translateY(-4px) scale(1.025); }
+.mode-illustration { transition:transform .28s cubic-bezier(.2,.8,.2,1); }
+.player-slot-panel,.development-panel { transition:border-color .22s ease,transform .22s ease,box-shadow .22s ease; }
+.player-slot-panel:hover,.development-panel:hover { transform:translateY(-2px); border-color:rgba(255,255,255,.16); box-shadow:0 18px 40px rgba(0,0,0,.2); }
+.career-overlay { backdrop-filter:blur(14px); animation:cs-overlay-in .18s ease-out both; }
+.career-modal { animation:cs-modal-in .3s cubic-bezier(.2,.8,.2,1) both; transform-origin:50% 45%; }
+.career-modal input { transition:border-color .18s ease,background .18s ease,box-shadow .18s ease; }
+.career-modal input:focus { outline:none; border-color:rgba(222,62,58,.75); box-shadow:0 0 0 3px rgba(222,62,58,.12); background:rgba(255,255,255,.055); }
+.position-option:active,.hair-style-option:active,.skin-tone-option:active,.hair-color-option:active { transform:scale(.92); }
+.profile-choice { transition:transform .18s ease,border-color .18s ease,background .18s ease; }
+.profile-choice:active { transform:scale(.99); }
+.career-submit { position:relative; overflow:hidden; }
+.career-submit:after { content:""; position:absolute; top:0; left:-130%; width:65%; height:100%; transform:skewX(-22deg); background:linear-gradient(90deg,transparent,rgba(255,255,255,.16),transparent); transition:left .55s ease; pointer-events:none; }
+.career-submit:hover:after { left:150%; }
+@keyframes cs-app-in { from { opacity:0; } to { opacity:1; } }
+@keyframes cs-stage-in { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@keyframes cs-copy-in { from { opacity:0; transform:translateX(-12px); } to { opacity:1; transform:translateX(0); } }
+@keyframes cs-art-in { from { opacity:0; transform:translateY(14px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes cs-number-in { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+@keyframes cs-tile-in { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
+@keyframes cs-overlay-in { from { opacity:0; } to { opacity:1; } }
+@keyframes cs-modal-in { from { opacity:0; transform:translateY(12px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes cs-light-breathe { from { opacity:.45; transform:scale(.96); } to { opacity:.9; transform:scale(1.04); } }
+@media (prefers-reduced-motion:reduce) {
+  .game-shell,.feature-stage,.stage-copy,.stage-art,.stage-number,.mode-tile,.career-overlay,.career-modal,.arena-light { animation:none!important; }
+}
