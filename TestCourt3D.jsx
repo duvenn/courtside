@@ -502,6 +502,9 @@ export default function TestCourt3D({ player, onExit }) {
       }else if(key==="c"||key==="z"){
         if(state.lastDribbleKey==="x"&&now-state.lastDribbleAt<.34){
           moveCross("behind-back");
+        }else if(state.lastDribbleKey==="v"&&now-state.lastDribbleAt<.34){
+          moveCross("tween");
+          setAction("DOUBLE TWEEN · BETWEEN THE LEGS");
         }else if((state.lastDribbleKey==="c"||state.lastDribbleKey==="z")&&state.lastDribbleKey!==key&&now-state.lastDribbleAt<.30){
           moveCross("tween");
           setAction("BETWEEN THE LEGS");
