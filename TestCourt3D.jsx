@@ -755,10 +755,14 @@ export default function TestCourt3D({ player, onExit }) {
       }
 
       // Procedural upper-body layer is additive on top of the rigged Idle/Walk/Run clips.
-      const dribblePhase=t*(sprint?9.3:7.25)+(state.handSide<0?Math.PI:0);
+      // One complete dribble cycle is a hand-to-floor-to-hand arc. The ball
+      // is released near the hand, accelerates toward the floor, rebounds,
+      // then briefly reconnects at the top of the next cycle.
+      const dribbleCycle=(t*(sprint?2.05:1.72))%1;
+      const dribblePhase=dribbleCycle*Math.PI*2+(state.handSide<0?Math.PI:0);
       if(rig&&bones.length){
         state.poseTime+=dt;
-        const dribbleLift=Math.abs(Math.sin(dribblePhase));
+        const dribbleLift=Math.sin(dribbleCycle*Math.PI);
         const moveBlend=state.moveTimer>0?Math.min(1,state.moveTimer/.18):0;
         bones.forEach(({bone,name})=>{
           const previous=bone.userData.courtsideOffset||[0,0,0];
@@ -865,8 +869,8 @@ export default function TestCourt3D({ player, onExit }) {
           ballSide=Math.cos(p*state.spinAngle)*.44;
           ballForward=.18+Math.sin(p*state.spinAngle)*.34;
         }
-        const bounce=Math.abs(Math.sin(dribblePhase));
-        let ballHeight=state.dribble?.12+.98*bounce:1.13;
+        const handContact=THREE.MathUtils.clamp(1-Math.min(dribbleCycle,1-dribbleCycle)/.095,0,1);
+        let ballHeight=state.dribble?1.10-.98*4*dribbleCycle*(1-dribbleCycle):1.13;
         if(state.moveType==="hesi"||state.moveType==="moving-hesi")ballHeight=.78+.10*Math.sin(state.poseTime*11);
         if(state.crossTimer>0){
           if(state.moveType==="tween")ballHeight=.12+.34*Math.sin(crossProgress*Math.PI);
@@ -889,7 +893,7 @@ export default function TestCourt3D({ player, onExit }) {
           const specialMove=state.crossTimer>0||state.spinTimer>0||[
             "behind-back","tween","shammgod","curry-slide","misdirection"
           ].includes(state.moveType);
-          const handBlend=state.protect?.62:specialMove?.04:state.dribble?.12+Math.pow(bounce,1.35)*.76:.88;
+          const handBlend=state.protect?.62:specialMove?.04:state.dribble?.08+handContact*.52:.88;
           ball.position.lerp(handAnchor,handBlend);
         }
         ball.rotation.x+=dt*(state.dribble?11:1.2);
