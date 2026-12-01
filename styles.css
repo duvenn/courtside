@@ -548,3 +548,137 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 .court3d-controls-legend{border-radius:8px;background:rgba(8,13,18,.9);box-shadow:0 8px 24px rgba(0,0,0,.3)}
 @media(max-width:700px){.court3d-screen[data-input-mode="touch"] .court3d-mobile{left:12px;right:12px;bottom:24px}.court3d-screen[data-input-mode="touch"] .court3d-joystick{width:108px;height:108px}.court3d-screen[data-input-mode="touch"] .court3d-mobile-actions{grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,48px);gap:4px;padding:4px}.court3d-screen[data-input-mode="touch"] .court3d-mobile-actions button{width:51px;height:40px;font-size:7px}.court3d-screen[data-input-mode="touch"] .court3d-mobile-actions .court3d-action-shoot{width:58px;height:58px;font-size:9px}}
 @media(max-width:700px) and (orientation:landscape){.court3d-screen[data-input-mode="touch"] .court3d-mobile{bottom:16px}.court3d-screen[data-input-mode="touch"] .court3d-joystick{width:96px;height:96px}.court3d-screen[data-input-mode="touch"] .court3d-mobile-actions{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,42px)}.court3d-screen[data-input-mode="touch"] .court3d-mobile-actions button{width:47px;height:35px}.court3d-screen[data-input-mode="touch"] .court3d-mobile-actions .court3d-action-shoot{width:54px;height:54px}}
+
+
+/* Courtside practice rebuild — clean console HUD and reliable mobile controls */
+.court3d-screen{
+  background:#090f15;
+  background-image:radial-gradient(ellipse at 50% 38%,rgba(30,45,58,.3),transparent 60%),linear-gradient(180deg,#0a1016,#0d141b 58%,#080d12);
+  isolation:isolate;
+}
+.court3d-topbar{
+  height:58px;flex-basis:58px;padding:0 clamp(16px,3vw,42px);
+  background:linear-gradient(180deg,rgba(13,20,27,.98),rgba(8,13,18,.97));
+  border-bottom:1px solid rgba(255,255,255,.1);
+}
+.court3d-brand{gap:14px}
+.court3d-brand b{font-size:23px;letter-spacing:1.1px;text-shadow:0 2px 12px rgba(0,0,0,.4)}
+.court3d-brand span{font-size:8px;letter-spacing:2px;color:#ed655f}
+.court3d-topbar button,.court3d-help-toggle{
+  height:38px;padding:0 15px;border:1px solid rgba(190,205,216,.22);border-radius:7px;
+  background:linear-gradient(180deg,#26333e,#131d26);color:#f4f5f3;
+  font-size:9px;letter-spacing:1.1px;box-shadow:0 5px 16px rgba(0,0,0,.25);
+  transition:transform .15s ease,border-color .15s ease,filter .15s ease;
+}
+.court3d-topbar button:active,.court3d-help-toggle:active{transform:translateY(1px);filter:brightness(1.2)}
+.court3d-hud{top:72px;gap:10px;align-items:flex-start}
+.court3d-hud>div:first-child{
+  min-width:142px;padding:10px 13px;border-radius:7px;
+  background:linear-gradient(145deg,rgba(8,14,20,.9),rgba(17,26,35,.78));
+  border:1px solid rgba(218,229,238,.16);box-shadow:0 8px 22px rgba(0,0,0,.22);
+}
+.court3d-hud>div:first-child span{font-size:8px;letter-spacing:1.7px}
+.court3d-hud>div:first-child b{font-size:22px}
+.court3d-hud>div:first-child small{font-size:9px;letter-spacing:.8px}
+.court3d-readout{
+  min-width:88px;padding:10px 12px;border-radius:7px;
+  background:rgba(8,14,20,.84);border:1px solid rgba(218,229,238,.15);
+  box-shadow:0 8px 22px rgba(0,0,0,.2);
+}
+.court3d-readout b{font-size:10px;letter-spacing:1.4px}
+.court3d-readout span{font-size:8px}
+.court3d-help-toggle{margin-left:auto;pointer-events:auto}
+.court3d-stage{background:linear-gradient(180deg,#111b25,#161d23);overflow:hidden}
+.court3d-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.court3d-footnote{
+  height:25px;flex-basis:25px;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:0 8px;background:#080d12;border-top:1px solid rgba(255,255,255,.09);
+  color:#73818b;font-size:7px;font-weight:900;letter-spacing:1.25px;
+}
+.court3d-footnote i{width:3px;height:3px;border-radius:50%;background:#e45a54;opacity:.75}
+.court3d-live-dot{width:5px;height:5px;border-radius:50%;background:#e85852;box-shadow:0 0 8px #e85852}
+.court3d-mobile{
+  gap:12px;left:clamp(14px,4vw,42px);right:clamp(14px,4vw,42px);
+  bottom:calc(36px + env(safe-area-inset-bottom));align-items:flex-end;
+}
+.court3d-joystick{
+  width:136px;height:136px;border:1px solid rgba(226,236,243,.38);
+  background:radial-gradient(circle at 45% 40%,rgba(105,126,141,.34),rgba(9,16,23,.96) 70%);
+  box-shadow:inset 0 3px 24px rgba(255,255,255,.07),0 12px 30px rgba(0,0,0,.42);
+}
+.court3d-stick-knob{
+  width:56px;height:56px;border:1px solid rgba(238,245,248,.6);
+  background:linear-gradient(145deg,#8b9aa4,#2a3741 78%);
+  box-shadow:0 5px 18px rgba(0,0,0,.58),inset 0 1px 2px rgba(255,255,255,.35);
+}
+.court3d-joystick small{bottom:17px;color:rgba(239,244,246,.58);font-size:8px;letter-spacing:1.8px}
+.court3d-mobile-actions{
+  display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,54px);
+  gap:7px;padding:9px;border:1px solid rgba(219,231,239,.1);border-radius:18px;
+  background:linear-gradient(145deg,rgba(11,18,25,.76),rgba(7,12,17,.55));
+  box-shadow:0 12px 30px rgba(0,0,0,.25);backdrop-filter:blur(10px);
+}
+.court3d-mobile-actions button{
+  width:64px;height:54px;padding:0;border:1px solid rgba(221,232,239,.24);
+  border-radius:14px;background:linear-gradient(160deg,#3b4853,#18232d);
+  color:#f3f5f6;font-size:8px;font-weight:900;letter-spacing:.85px;
+  text-shadow:0 1px 2px rgba(0,0,0,.55);box-shadow:0 4px 10px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.12);
+  touch-action:manipulation;transition:transform .1s ease,filter .1s ease;
+}
+.court3d-mobile-actions button:nth-child(1){grid-column:1;grid-row:1;border-color:rgba(225,92,86,.48)}
+.court3d-mobile-actions button:nth-child(2){grid-column:2;grid-row:1}
+.court3d-mobile-actions button:nth-child(3){grid-column:3;grid-row:1}
+.court3d-mobile-actions button:nth-child(4){grid-column:1;grid-row:2}
+.court3d-mobile-actions button:nth-child(5){grid-column:2;grid-row:2}
+.court3d-mobile-actions button:nth-child(6){grid-column:3;grid-row:2}
+.court3d-mobile-actions .court3d-action-shoot{
+  width:64px;height:54px;grid-column:1;grid-row:2;border-radius:14px;
+  border:1px solid rgba(255,161,150,.8);
+  background:linear-gradient(155deg,#ec655d,#a72b30 72%,#68191e);
+  box-shadow:0 5px 14px rgba(0,0,0,.42),0 0 12px rgba(211,58,58,.18),inset 0 1px rgba(255,255,255,.28);
+  font-size:9px;
+}
+.court3d-mobile-actions button:active{transform:translateY(2px) scale(.96);filter:brightness(1.18)}
+.court3d-render-error{
+  position:absolute;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(420px,calc(100vw - 36px));display:grid;gap:10px;padding:20px;
+  border:1px solid rgba(235,92,86,.42);border-radius:10px;background:rgba(9,15,21,.96);
+  box-shadow:0 16px 45px rgba(0,0,0,.4);text-align:center;
+}
+.court3d-render-error b{color:#f16d66;font-size:11px;letter-spacing:1.5px}
+.court3d-render-error span{color:#d2d9dd;font-size:12px;line-height:1.6}
+@media(max-width:700px){
+  .court3d-topbar{height:50px;flex-basis:50px;padding:0 14px}
+  .court3d-brand{gap:9px}.court3d-brand b{font-size:19px}.court3d-brand span{font-size:6px;letter-spacing:1.2px}
+  .court3d-topbar button{height:33px;padding:0 10px;font-size:7px}
+  .court3d-hud{top:62px;left:12px;right:12px;gap:6px}
+  .court3d-hud>div:first-child{min-width:0;padding:8px 10px}
+  .court3d-hud>div:first-child b{font-size:17px}
+  .court3d-hud>div:first-child small{font-size:7px}
+  .court3d-readout{min-width:68px;padding:8px}
+  .court3d-readout b{font-size:8px}.court3d-readout span{font-size:6px}
+  .court3d-help-toggle{height:31px;padding:0 8px;font-size:6px}
+  .court3d-mobile{left:14px;right:14px;bottom:calc(31px + env(safe-area-inset-bottom));gap:7px}
+  .court3d-joystick{width:118px;height:118px}
+  .court3d-stick-knob{width:50px;height:50px}
+  .court3d-joystick small{bottom:14px;font-size:7px}
+  .court3d-mobile-actions{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,47px);gap:5px;padding:6px;border-radius:15px}
+  .court3d-mobile-actions button,.court3d-mobile-actions .court3d-action-shoot{width:56px;height:47px;border-radius:12px;font-size:7px}
+  .court3d-mobile-actions .court3d-action-shoot{font-size:8px}
+  .court3d-footnote{height:22px;flex-basis:22px;font-size:6px;letter-spacing:.8px}
+}
+@media(max-width:700px) and (orientation:landscape){
+  .court3d-topbar{height:38px;flex-basis:38px}
+  .court3d-brand b{font-size:16px}
+  .court3d-hud{top:46px}
+  .court3d-hud>div:first-child{padding:5px 8px}
+  .court3d-hud>div:first-child b{font-size:14px}
+  .court3d-readout{padding:5px 8px}
+  .court3d-mobile{left:18px;right:18px;bottom:calc(23px + env(safe-area-inset-bottom))}
+  .court3d-joystick{width:92px;height:92px}
+  .court3d-stick-knob{width:40px;height:40px}
+  .court3d-joystick small{bottom:10px;font-size:6px}
+  .court3d-mobile-actions{grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,38px);gap:4px;padding:5px}
+  .court3d-mobile-actions button,.court3d-mobile-actions .court3d-action-shoot{width:52px;height:38px;border-radius:10px;font-size:6px}
+  .court3d-footnote{height:19px;flex-basis:19px;font-size:5px}
+}
