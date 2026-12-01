@@ -1123,3 +1123,79 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   .court3d-tempo-meter { grid-template-columns:auto minmax(50px,1fr) 28px; gap:6px; margin-top:6px; }
   .court3d-tempo-meter>span,.court3d-tempo-meter>strong { font-size:7px; }
 }
+
+
+/* Keep the first paint responsive while the shared Three.js rig loads. */
+.player-model-loading { overflow:hidden; }
+.player-model-loading:before {
+  content:"";
+  position:absolute;
+  z-index:2;
+  top:12%;
+  left:50%;
+  width:20%;
+  aspect-ratio:1;
+  transform:translateX(-50%);
+  border-radius:46%;
+  background:linear-gradient(135deg,#a47b61,#694633);
+  box-shadow:0 0 0 2px rgba(255,255,255,.035);
+}
+.player-model-loading span {
+  position:absolute;
+  z-index:2;
+  top:29%;
+  left:50%;
+  width:42%;
+  height:45%;
+  transform:translateX(-50%);
+  background:linear-gradient(105deg,#d34842,#8f2529);
+  clip-path:polygon(17% 0,38% 0,45% 11%,55% 11%,62% 0,83% 0,100% 22%,85% 39%,75% 31%,80% 100%,20% 100%,25% 31%,15% 39%,0 22%);
+}
+.player-model-loading:after {
+  content:"";
+  position:absolute;
+  z-index:1;
+  left:50%;
+  bottom:0;
+  width:30%;
+  height:29%;
+  transform:translateX(-50%);
+  background:linear-gradient(90deg,#845d48 0 38%,transparent 38% 62%,#845d48 62%);
+}
+.court3d-loading {
+  position:fixed;
+  inset:0;
+  z-index:200;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:12px;
+  color:#f5f2ec;
+  background:radial-gradient(ellipse at 50% 42%,#26333e 0%,#0a0f15 56%,#06090d 100%);
+}
+.court3d-loading b {
+  font:900 28px/.9 var(--display);
+  letter-spacing:.18em;
+}
+.court3d-loading span {
+  color:#9da8b2;
+  font-size:9px;
+  font-weight:800;
+  letter-spacing:.2em;
+}
+.court3d-loading:after {
+  content:"";
+  width:74px;
+  height:2px;
+  margin-top:10px;
+  background:linear-gradient(90deg,transparent,#df4943,transparent);
+  animation:court3d-loading-sweep 1s ease-in-out infinite;
+}
+@keyframes court3d-loading-sweep {
+  0%,100% { transform:scaleX(.35); opacity:.55; }
+  50% { transform:scaleX(1); opacity:1; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .court3d-loading:after { animation:none; }
+}
