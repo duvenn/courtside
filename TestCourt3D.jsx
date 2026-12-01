@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { addPlayerAppearance } from "./playerAppearance.js";
+import { createFallbackCourtPlayer } from "./PlayerModel.jsx";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const MODEL_URL = "/models/courtside-player.glb";
@@ -309,6 +310,20 @@ export default function TestCourt3D({ player, onExit }) {
     camera.position.set(0,initialHeight,state.z-initialDistance);
     camera.lookAt(0,1.2,state.z+initialLookAhead);
     const loader=new GLTFLoader();
+    // Use a real pebbled basketball with modeled seam channels; keep the procedural ball as fallback.
+    loader.load("/models/courtside-basketball.glb",gltf=>{
+      if(disposed)return;
+      const model=gltf.scene;
+      const bounds=new THREE.Box3().setFromObject(model);
+      const dimensions=bounds.getSize(new THREE.Vector3());
+      const center=bounds.getCenter(new THREE.Vector3());
+      const scale=.24/Math.max(dimensions.x,dimensions.y,dimensions.z,.001);
+      model.scale.setScalar(scale);
+      model.position.copy(center).multiplyScalar(-scale);
+      ball.clear();
+      ball.add(model);
+      model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    },undefined,err=>console.warn("Using procedural basketball fallback",err));
     loader.load(MODEL_URL,gltf=>{
       if(disposed)return;
       playerGroup.remove(fallback);
@@ -323,7 +338,7 @@ export default function TestCourt3D({ player, onExit }) {
         if(!o.isMesh)return;
         o.castShadow=true;o.receiveShadow=true;
         const mats=Array.isArray(o.material)?o.material:[o.material];
-        mats.forEach(m=>{if(m.color)m.color.set(player.skinTone||"#805640");m.roughness=.82;m.metalness=0;});
+        mats.filter(Boolean).forEach(m=>{m.roughness=Math.min(m.roughness??.72,.88);m.metalness=0;});
       });
       addPlayerAppearance(rig, { skinTone: player.skinTone, jerseyNumber: player.jerseyNumber, hairColor: player.hairColor, hairStyle: player.hairStyle, showBall: false });
       playerGroup.add(rig);
@@ -333,7 +348,7 @@ export default function TestCourt3D({ player, onExit }) {
         const boneName=o.name.toLowerCase();
         if(/right.?hand|hand.?r$/.test(boneName))rightHandBone=o;
         if(/left.?hand|hand.?l$/.test(boneName))leftHandBone=o;
-        if(/spine|chest|upperarm|arm|forearm|hand|shoulder|neck|head/i.test(o.name))bones.push({bone:o,name:boneName,base:o.rotation.clone()});
+        if(/hips|pelvis|spine|chest|upperarm|lowerarm|forearm|hand|shoulder|neck|head|upperleg|lowerleg|foot/i.test(o.name))bones.push({bone:o,name:boneName,base:o.rotation.clone()});
       });
       if(clips.length){
         mixer=new THREE.AnimationMixer(rig);
