@@ -364,6 +364,8 @@ export default function TestCourt3D({ player, onExit }) {
     let lastChargePaint=0;
     const beginShot=(kind="shoot")=>{
       if(!state.ballOwned||state.shot||state.isChargingShot)return;
+      setShotResult("");
+      state.moveTimer=0;
       state.isChargingShot=true;
       state.shotKind=kind;
       state.chargeStart=clock.elapsedTime;
@@ -414,7 +416,8 @@ export default function TestCourt3D({ player, onExit }) {
       ball.position.copy(start);
     };
     const moveCross=(style="crossover")=>{
-      if(!state.ballOwned||state.crossTimer>0||state.moveTimer>.08)return;
+      if(!state.ballOwned||state.crossTimer>0)return;
+      state.moveTimer=0;
       state.crossFrom=state.handSide;
       state.crossTo=-state.handSide;
       state.crossTimer=style==="behind-back"?.42:style==="explosive"?.31:.38;
