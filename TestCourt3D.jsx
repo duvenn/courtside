@@ -1206,7 +1206,24 @@ export default function TestCourt3D({ player, onExit }) {
     </div>
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
-    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HAND-DEPENDENT HESI / CROSS</span><span><b>C/Z → X</b> BEHIND THE BACK</span><span><b>C ↔ Z</b> TWEEN · <b>X / X×2</b> STEPBACK / SNATCH</span><span><b>V / V×2</b> HALF SPIN / SHAMMGOD</span><span><b>SHIFT + LATERAL + V</b> CURRY SLIDE</span><span><b>SHIFT + LATERAL + C/Z</b> MISDIRECTION</span><span><b>Z-X-C / C-X-Z</b> COMBO SPIN</span><span><b>G</b> PROTECT · <b>H</b> SWITCH · HOLD E SHOOT · F FINISH · Q PASS</span></div>}
+    {help&&<div className="court3d-controls-legend">
+      {inputMode==="touch"?<>
+        <span><b>LEFT STICK</b> MOVE · HOLD SPRINT TO BURST</span>
+        <span><b>RIGHT STICK LEFT / RIGHT</b> HAND-DEPENDENT HESI OR CROSS</span>
+        <span><b>RIGHT STICK UP / DOWN</b> STEPBACK OR HALF SPIN</span>
+        <span><b>FLICK COMBOS</b> C/Z → X BEHIND BACK · V → C/Z TWEEN</span>
+        <span><b>DOUBLE FLICK</b> X SNATCHBACK · V SHAMMGOD</span>
+        <span><b>HOLD SHOOT</b> RELEASE AT THE TOP · TAP TO PUMP FAKE</span>
+        <span><b>FINISH</b> DRIVE CLOSE TO RIM · PASS · SWITCH HAND · PROTECT</span>
+      </>:<>
+        <span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span>
+        <span><b>C / Z</b> HAND-DEPENDENT HESI / CROSS</span><span><b>C/Z → X</b> BEHIND THE BACK</span>
+        <span><b>V → C/Z</b> DOUBLE TWEEN · <b>C ↔ Z</b> TWEEN</span><span><b>X / X×2</b> STEPBACK / SNATCH</span>
+        <span><b>V / V×2</b> HALF SPIN / SHAMMGOD</span><span><b>SHIFT + LATERAL + V</b> CURRY SLIDE</span>
+        <span><b>SHIFT + LATERAL + C/Z</b> MISDIRECTION</span><span><b>Z-X-C / C-X-Z</b> COMBO SPIN</span>
+        <span><b>G</b> PROTECT · <b>H</b> SWITCH · HOLD E SHOOT · F FINISH · Q PASS</span>
+      </>}
+    </div>}
     <div className="court3d-mobile">
       <div className="court3d-joystick" onPointerDown={e=>{const g=gameRef.current;if(g)g.state.inputYaw=g.state.cameraYaw;e.currentTarget.setPointerCapture(e.pointerId);moveJoystick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveJoystick(e);}} onPointerUp={releaseJoystick} onPointerCancel={releaseJoystick}>
         <span className="court3d-stick-knob"/><small>MOVE</small>
