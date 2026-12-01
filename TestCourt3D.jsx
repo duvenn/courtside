@@ -478,7 +478,16 @@ export default function TestCourt3D({ player, onExit }) {
         }else{
           const hesiKey=state.handSide>0?"c":"z";
           const doubleTap=state.lastDribbleKey===key&&now-state.lastDribbleAt<.34;
-          if(key!==hesiKey){
+          const lateralInput=(down.has("d")?1:0)-(down.has("a")?1:0)+state.moveX;
+          if(sprint&&Math.abs(lateralInput)>.25){
+            const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
+            const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+            const direction=Math.sign(lateralInput);
+            moveCross("misdirection");
+            state.vx+=right.x*direction*2.5+forward.x*1.05;
+            state.vz+=right.z*direction*2.5+forward.z*1.05;
+            setAction("MISDIRECTION · BURST");
+          }else if(key!==hesiKey){
             moveCross(sprint?"explosive":"crossover");
           }else if(doubleTap){
             moveCross("double");
@@ -510,9 +519,27 @@ export default function TestCourt3D({ player, onExit }) {
         }
       }else if(key==="v"){
         const doubleTap=state.lastDribbleKey==="v"&&now-state.lastDribbleAt<.38;
+        const lateralInput=(down.has("d")?1:0)-(down.has("a")?1:0)+state.moveX;
         if(doubleTap){
-          moveCross("double");
-          setAction("COMBO DRIBBLE");
+          state.crossFrom=state.handSide;
+          state.crossTo=state.handSide;
+          state.crossDuration=.54;
+          state.crossTimer=.54;
+          state.moveTimer=.54;
+          state.moveType="shammgod";
+          state.pose="cross";
+          state.poseTime=0;
+          setAction("SHAMMGOD");
+        }else if(sprint&&Math.abs(lateralInput)>.25){
+          const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
+          const direction=Math.sign(lateralInput);
+          state.moveType="curry-slide";
+          state.moveTimer=.48;
+          state.pose="stepback";
+          state.poseTime=0;
+          state.vx+=right.x*direction*3.35;
+          state.vz+=right.z*direction*3.35;
+          setAction("CURRY SLIDE");
         }else{
           state.moveType="half-spin";
           state.spinTimer=.42;
@@ -773,6 +800,13 @@ export default function TestCourt3D({ player, onExit }) {
         if(state.protect){ballSide=-activeSide*.42;ballForward=-.10;}
         if(state.moveType==="behind-back"){ballSide=activeSide*.45;ballForward=-.16;}
         if(state.moveType==="tween"){ballSide=activeSide*.28;ballForward=.48;}
+        if(state.moveType==="shammgod"){
+          const p=1-state.crossTimer/(state.crossDuration||.54);
+          ballSide=activeSide*.52-activeSide*Math.sin(p*Math.PI)*.78;
+          ballForward=.34+Math.sin(p*Math.PI)*.16;
+        }
+        if(state.moveType==="curry-slide"){ballSide=activeSide*.58;ballForward=-.12;}
+        if(state.moveType==="misdirection"){ballSide=activeSide*.40;ballForward=.38;}
         if(state.moveType==="hesi"||state.moveType==="moving-hesi"||state.moveType==="push-hesi")ballForward=.42;
         if(state.spinTimer>0){
           const p=1-state.spinTimer/(state.spinDuration||.58);
@@ -782,7 +816,13 @@ export default function TestCourt3D({ player, onExit }) {
         const bounce=Math.abs(Math.sin(dribblePhase));
         let ballHeight=state.dribble?.12+.98*bounce:1.13;
         if(state.moveType==="hesi"||state.moveType==="moving-hesi")ballHeight=.78+.10*Math.sin(state.poseTime*11);
-        if(state.crossTimer>0)ballHeight=state.moveType==="tween"?.12+.34*Math.sin(crossProgress*Math.PI):.18+.5*Math.sin(crossProgress*Math.PI);
+        if(state.crossTimer>0){
+          if(state.moveType==="tween")ballHeight=.12+.34*Math.sin(crossProgress*Math.PI);
+          else if(state.moveType==="shammgod")ballHeight=.14+.42*Math.sin(crossProgress*Math.PI);
+          else ballHeight=.18+.5*Math.sin(crossProgress*Math.PI);
+        }
+        if(state.moveType==="curry-slide")ballHeight=.46+.12*Math.sin(state.poseTime*12);
+        if(state.moveType==="misdirection")ballHeight=.22+.42*Math.sin(crossProgress*Math.PI);
         if(state.spinTimer>0)ballHeight=.28+.50*Math.abs(Math.sin((1-state.spinTimer/(state.spinDuration||.58))*state.spinAngle));
         ball.position.set(
           state.x+right.x*ballSide+forwardBall.x*ballForward,
@@ -1017,7 +1057,7 @@ export default function TestCourt3D({ player, onExit }) {
     <div className="court3d-shot-meter" data-result={shotResult}><div className="court3d-shot-meter-head"><span>RELEASE TIMING</span><b>{shotResult||"HOLD · RELEASE"}</b></div><div className="court3d-shot-meter-track"><i style={{width:`${Math.round(shotMeter*100)}%`}}/><span/></div></div>
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
-    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HESI · CROSS · TWEEN</span><span><b>X</b> STEPBACK · XX SNATCH</span><span><b>V</b> SPIN</span><span><b>G</b> QUICK PROTECT</span><span><b>H</b> SWITCH HAND · HOLD E</span><span><b>F</b> FINISH · Q PASS</span></div>}
+    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HESI · CROSS · TWEEN</span><span><b>X</b> STEPBACK · XX SNATCH</span><span><b>V / VV</b> SPIN · CURRY SLIDE · SHAMMGOD</span><span><b>G</b> QUICK PROTECT</span><span><b>H</b> SWITCH HAND · HOLD E</span><span><b>F</b> FINISH · Q PASS</span></div>}
     <div className="court3d-mobile">
       <div className="court3d-joystick" onPointerDown={e=>{const g=gameRef.current;if(g)g.state.inputYaw=g.state.cameraYaw;e.currentTarget.setPointerCapture(e.pointerId);moveJoystick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveJoystick(e);}} onPointerUp={releaseJoystick} onPointerCancel={releaseJoystick}>
         <span className="court3d-stick-knob"/><small>MOVE</small>
