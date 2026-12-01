@@ -249,7 +249,7 @@ function App() {
       </section>
     </div>}
     <footer className="game-footer"><Brand/><span>COURTSIDE BASKETBALL CLUB</span><span>© 2026 COURTSIDE</span><span className="asset-credit">3D BASE CHARACTER: VINISH.DEV · CC BY 4.0</span></footer>
-  </div> : null;
+  </div>;
 }
 
 export default App;
