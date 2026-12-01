@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { addPlayerAppearance } from "./playerAppearance.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const PLAYER_GLB = "/models/courtside-player.glb";
@@ -73,117 +74,6 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23") {
   numberText.position.set(0,2.61,0.256);
   group.add(numberText);
   return group;
-}
-
-
-function addBasketballUniform(player, jerseyNumber = "23") {
-  const jerseyMat = new THREE.MeshStandardMaterial({ color: 0xb92f32, roughness: 0.68, metalness: 0.02 });
-  const shortsMat = new THREE.MeshStandardMaterial({ color: 0x171c22, roughness: 0.78 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0xf0e9dc, roughness: 0.55 });
-  const shoeMat = new THREE.MeshStandardMaterial({ color: 0xe8e6df, roughness: 0.58 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x28201b, roughness: 0.8 });
-  const uniform = new THREE.Group();
-  uniform.name = "Courtside basketball uniform";
-
-  // Open-ended jersey shell leaves the neck and arms clear while covering the mannequin torso.
-  const jersey = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.205, 0.62, 32, 1, true), jerseyMat);
-  jersey.position.set(0, 1.17, 0);
-  jersey.castShadow = true;
-  jersey.receiveShadow = true;
-  uniform.add(jersey);
-
-  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.207, 0.012, 8, 40), trimMat);
-  hem.rotation.x = Math.PI / 2;
-  hem.position.set(0, 0.86, 0);
-  uniform.add(hem);
-
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.012, 8, 32), trimMat);
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 1.485, 0);
-  uniform.add(collar);
-
-  // Two narrow side panels give the jersey a finished athletic cut.
-  [-1, 1].forEach((side) => {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.48, 0.018), trimMat);
-    stripe.position.set(side * 0.205, 1.17, 0.105);
-    uniform.add(stripe);
-  });
-
-  const shorts = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.205, 0.34, 32, 1, true), shortsMat);
-  shorts.position.set(0, 0.68, 0);
-  shorts.castShadow = true;
-  shorts.receiveShadow = true;
-  uniform.add(shorts);
-
-  const waistband = new THREE.Mesh(new THREE.TorusGeometry(0.211, 0.018, 8, 40), trimMat);
-  waistband.rotation.x = Math.PI / 2;
-  waistband.position.set(0, 0.85, 0);
-  uniform.add(waistband);
-
-  // Simple molded sneaker shells sit over the feet, with a visible sole and lace strip.
-  [-1, 1].forEach((side) => {
-    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.095, 0.29), shoeMat);
-    shoe.position.set(side * 0.105, 0.055, 0.065);
-    shoe.castShadow = true;
-    shoe.receiveShadow = true;
-    uniform.add(shoe);
-    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.176, 0.022, 0.295), darkMat);
-    sole.position.set(side * 0.105, 0.012, 0.065);
-    uniform.add(sole);
-    const lace = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.009, 0.095), trimMat);
-    lace.position.set(side * 0.105, 0.108, 0.09);
-    uniform.add(lace);
-  });
-
-  // A crisp, readable jersey number on the front.
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, 256, 256);
-  ctx.fillStyle = "#f5eee3";
-  ctx.font = "900 164px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(String(jerseyNumber).slice(0, 2), 128, 132);
-  const numberTexture = new THREE.CanvasTexture(canvas);
-  numberTexture.colorSpace = THREE.SRGBColorSpace;
-  const number = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.19, 0.2),
-    new THREE.MeshBasicMaterial({ map: numberTexture, transparent: true, side: THREE.DoubleSide })
-  );
-  number.position.set(0, 1.19, 0.228);
-  uniform.add(number);
-
-  player.add(uniform);
-
-  // Attach the ball to the right hand when the rig exposes a Mixamo-style hand bone.
-  const rightHand = [];
-  player.traverse((node) => {
-    if (node.isBone && /right.?hand/i.test(node.name)) rightHand.push(node);
-  });
-  const ballHolder = rightHand[0] || player;
-  const ball = new THREE.Group();
-  const ballMat = new THREE.MeshStandardMaterial({ color: 0xc87936, roughness: 0.82 });
-  const seamMat = new THREE.MeshStandardMaterial({ color: 0x2b211b, roughness: 0.9 });
-  const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.125, 32, 24), ballMat);
-  sphere.castShadow = true;
-  sphere.receiveShadow = true;
-  ball.add(sphere);
-  const seamA = new THREE.Mesh(new THREE.TorusGeometry(0.126, 0.0045, 6, 48), seamMat);
-  ball.add(seamA);
-  const seamB = new THREE.Mesh(new THREE.TorusGeometry(0.126, 0.0045, 6, 48), seamMat);
-  seamB.rotation.y = Math.PI / 2;
-  ball.add(seamB);
-  const seamC = new THREE.Mesh(new THREE.TorusGeometry(0.126, 0.0045, 6, 48), seamMat);
-  seamC.rotation.x = Math.PI / 2;
-  ball.add(seamC);
-  if (rightHand[0]) {
-    ball.position.set(0, -0.015, 0.13);
-  } else {
-    ball.position.set(0.34, 0.82, 0.12);
-  }
-  ballHolder.add(ball);
 }
 
 
@@ -342,7 +232,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
             });
           }
         });
-        addBasketballUniform(player, jerseyNumber);
+        addPlayerAppearance(player, { skinTone, jerseyNumber, showBall: true });
         scene.add(player);
         // Courtside-authored procedural idle. This is our own animation layer, not a premade clip.
         animateRig = createCourtsideIdle(player);
