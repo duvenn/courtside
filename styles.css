@@ -682,3 +682,38 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   .court3d-mobile-actions button,.court3d-mobile-actions .court3d-action-shoot{width:52px;height:38px;border-radius:10px;font-size:6px}
   .court3d-footnote{height:19px;flex-basis:19px;font-size:5px}
 }
+
+
+/* Higher-specificity touch overrides for iOS Safari's portrait layout. */
+@media(max-width:700px){
+ .court3d-screen[data-input-mode="touch"] .court3d-mobile{
+   left:14px;right:14px;bottom:calc(31px + env(safe-area-inset-bottom));
+   align-items:flex-end;gap:7px;
+ }
+ .court3d-screen[data-input-mode="touch"] .court3d-joystick{width:118px;height:118px}
+ .court3d-screen[data-input-mode="touch"] .court3d-stick-knob{width:50px;height:50px}
+ .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions{
+   grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,47px);
+   gap:5px;padding:6px;
+ }
+ .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions button{
+   width:56px;height:47px;border-radius:12px;font-size:7px;
+ }
+ .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions .court3d-action-shoot{
+   width:56px;height:47px;grid-column:1;grid-row:2;border-radius:12px;font-size:8px;
+ }
+}
+@media(max-width:700px) and (orientation:landscape){
+ .court3d-screen[data-input-mode="touch"] .court3d-mobile{
+   left:18px;right:18px;bottom:calc(23px + env(safe-area-inset-bottom));
+ }
+ .court3d-screen[data-input-mode="touch"] .court3d-joystick{width:92px;height:92px}
+ .court3d-screen[data-input-mode="touch"] .court3d-stick-knob{width:40px;height:40px}
+ .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions{
+   grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,38px);gap:4px;padding:5px;
+ }
+ .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions button,
+ .court3d-screen[data-input-mode="touch"] .court3d-mobile-actions .court3d-action-shoot{
+   width:52px;height:38px;border-radius:10px;font-size:6px;
+ }
+}
