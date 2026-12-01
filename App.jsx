@@ -189,8 +189,9 @@ function App() {
         })}
       </nav>
       <div className="header-right">
+        <div className="device-chip" title={device.os + " · " + device.browser}><span>{device.type}</span><small>{device.os} · {device.browser}</small></div>
         <div className="currency-display"><Coins size={15}/><b>{player.coins.toLocaleString()}</b><span>VC</span></div>
-        <button className="profile-chip profile-switch-trigger" onClick={() => setProfileOpen(true)} aria-label="Switch player profile"><div className="profile-monogram">{player.name.slice(0, 1).toUpperCase()}</div><span>{player.name}<small>{player.position} · {player.overall} OVR</small></span><ChevronDown size={13}/></div>
+        <button className="profile-chip profile-switch-trigger" onClick={() => setProfileOpen(true)} aria-label="Switch player profile"><div className="profile-monogram">{player.name.slice(0, 1).toUpperCase()}</div><span>{player.name}<small>{player.position} · {player.overall} OVR</small></span><ChevronDown size={13}/></button>
       </div>
     </header>
 
