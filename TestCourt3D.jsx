@@ -254,6 +254,8 @@ export default function TestCourt3D({ player, onExit }) {
   const [shotMeter,setShotMeter]=useState(0);
   const [score,setScore]=useState(0);
   const [shotResult,setShotResult]=useState("");
+  const [adrenaline,setAdrenaline]=useState(100);
+  const [stamina,setStamina]=useState(100);
   const [inputMode,setInputMode]=useState(()=>((navigator.maxTouchPoints>0 && window.matchMedia?.("(pointer: coarse)").matches) ? "touch" : "keyboard"));
 
   useEffect(()=>{
@@ -304,7 +306,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -442,7 +444,11 @@ export default function TestCourt3D({ player, onExit }) {
       if(!state.ballOwned||state.shot)return;
       const now=clock.elapsedTime;
       const moving=Math.hypot(state.vx,state.vz)>.5;
-      const sprint=state.sprint||down.has("shift");
+      const sprint=(state.sprint||down.has("shift"))&&state.stamina>0;
+      const moveCost=key==="v"?13:key==="x"?10:8;
+      if(state.adrenaline<moveCost){setAction("ADRENALINE LOW · RESET YOUR HANDLE");return;}
+      state.adrenaline=Math.max(0,state.adrenaline-moveCost);
+      setAdrenaline(state.adrenaline);
       state.moveHistory=(state.moveHistory||[]).filter(item=>now-item.time<.48);
       state.moveHistory.push({key,time:now});
       state.moveHistory=state.moveHistory.slice(-3);
@@ -576,7 +582,21 @@ export default function TestCourt3D({ player, onExit }) {
       const forward=(down.has("w")||down.has("arrowup")?1:0)-(down.has("s")||down.has("arrowdown")?1:0)-state.moveZ;
       const sideways=(down.has("d")||down.has("arrowright")?1:0)-(down.has("a")||down.has("arrowleft")?1:0)+state.moveX;
       const moving=Math.hypot(forward,sideways)>.05;
-      const sprint=down.has("shift")||state.sprint;
+      let sprint=(down.has("shift")||state.sprint)&&state.stamina>0;
+      if(sprint)state.stamina=Math.max(0,state.stamina-dt*8.5);
+      else state.stamina=Math.min(100,state.stamina+dt*6.5);
+      if(Math.abs(state.stamina-(state._lastStaminaUI??100))>2.5){
+        state._lastStaminaUI=state.stamina;
+        setStamina(state.stamina);
+      }
+      const canRegenAdrenaline=state.moveTimer<=0&&state.crossTimer<=0&&state.spinTimer<=0&&!sprint;
+      if(canRegenAdrenaline){
+        state.adrenaline=Math.min(100,state.adrenaline+dt*15);
+        if(Math.abs(state.adrenaline-(state._lastAdrenalineUI??100))>2.5){
+          state._lastAdrenalineUI=state.adrenaline;
+          setAdrenaline(state.adrenaline);
+        }
+      }
       const wasDribbling=state.dribble;
       state.dribble=state.ballOwned&&(moving||state.dribbleMode);
       if(state.dribble&&!wasDribbling&&state.pose==="idle")state.pose="dribble";
@@ -940,6 +960,7 @@ export default function TestCourt3D({ player, onExit }) {
     <div className="court3d-hud">
       <div className="court3d-player-info"><span>MYCAREER · PRACTICE</span><b>{player.name}</b><small>{player.position} · {player.overall} OVR · #{player.jerseyNumber}</small></div>
       <div className="court3d-score-card"><small>BUCKETS</small><strong>{score.toString().padStart(2,"0")}</strong></div>
+      <div className="court3d-resource-bars"><div><span>HANDLE</span><i><b style={{width:`${adrenaline}%`}}/></i></div><div><span>ENERGY</span><i><b style={{width:`${stamina}%`}}/></i></div></div>
       <div className="court3d-readout"><b>{status}</b><span>{action}</span></div>
       <button className="court3d-help-toggle" onClick={()=>setHelp(v=>!v)}>CONTROLS {help?"−":"+"}</button>
     </div>
