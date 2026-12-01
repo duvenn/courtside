@@ -398,7 +398,7 @@ export default function TestCourt3D({ player, onExit }) {
         quality=THREE.MathUtils.clamp(1-Math.abs(charge-idealRelease)*1.5,.42,1);
         const distance=Math.hypot(state.x,state.z-state.attackDirection*12.72);
         const aimError=(1-quality)*.54;
-        target=new THREE.Vector3(state.handSide*aimError,3.05,state.attackDirection*12.72);
+        target=new THREE.Vector3(state.handSide*aimError,3.02,state.attackDirection*12.72);
         flightTime=THREE.MathUtils.clamp(distance/(kind==="layup"?8.8:8.25),kind==="layup"?.58:.82,kind==="layup"?1.12:1.52);
       }
       state.pose=kind==="pass"?"pass":kind==="layup"?"layup":"shoot";
@@ -781,7 +781,7 @@ export default function TestCourt3D({ player, onExit }) {
         ball.rotation.z+=dt*2.4;
 
         const hoopZ=state.attackDirection*12.72;
-        if(state.shotKind!=="pass"&&!state.shotScored&&previous.y>3.05&&ball.position.y<=3.05&&Math.hypot(ball.position.x,ball.position.z-hoopZ)<.092&&state.ballVelocity.y<0){
+        if(state.shotKind!=="pass"&&!state.shotScored&&previous.y>3.02&&ball.position.y<=3.02&&Math.hypot(ball.position.x,ball.position.z-hoopZ)<.092&&state.ballVelocity.y<0){
           state.shotScored=true;
           const points = Math.hypot(state.shotOrigin.x, state.shotOrigin.z - hoopZ) > 6.65 ? 3 : 2;
           state.score += points;
@@ -792,7 +792,7 @@ export default function TestCourt3D({ player, onExit }) {
           setAction(points + " POINTS · CLEAN THROUGH THE NET");
         }
 
-        const boardZ=state.attackDirection*13.12;
+        const boardZ=state.attackDirection*13.03;
         const crossedBoard=(previous.z-boardZ)*state.attackDirection<0&&(ball.position.z-boardZ)*state.attackDirection>=0;
         if(state.shotKind!=="pass"&&!state.shotScored&&crossedBoard&&Math.abs(ball.position.x)<.92&&ball.position.y>3.0&&ball.position.y<4.08){
           ball.position.z=boardZ-state.attackDirection*.13;
@@ -804,7 +804,7 @@ export default function TestCourt3D({ player, onExit }) {
         if(state.shotKind!=="pass"&&!state.shotScored){
           const dx=ball.position.x, dz=ball.position.z-hoopZ;
           const radial=Math.hypot(dx,dz);
-          if(Math.abs(ball.position.y-3.05)<.13&&radial>.095&&radial<.36){
+          if(Math.abs(ball.position.y-3.02)<.13&&radial>.095&&radial<.36){
             const normal=new THREE.Vector3(dx/(radial||1),0,dz/(radial||1));
             const speedInto=state.ballVelocity.dot(normal);
             if(speedInto<0){
