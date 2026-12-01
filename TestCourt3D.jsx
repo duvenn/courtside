@@ -789,8 +789,13 @@ export default function TestCourt3D({ player, onExit }) {
             if(state.jumpTimer>0)ox=-.18;
           }
           if(/head|neck/.test(name)&&moving)oy=Math.sin(t*2.1)*.035;
-          bone.rotation.x+=ox;bone.rotation.y+=oy;bone.rotation.z+=oz;
-          bone.userData.courtsideOffset=[ox,oy,oz];
+          // Smooth procedural overrides into and out of animation clips so
+          // chained moves transition instead of snapping between static poses.
+          const smoothX=THREE.MathUtils.damp(previous[0],ox,17,dt);
+          const smoothY=THREE.MathUtils.damp(previous[1],oy,17,dt);
+          const smoothZ=THREE.MathUtils.damp(previous[2],oz,17,dt);
+          bone.rotation.x+=smoothX;bone.rotation.y+=smoothY;bone.rotation.z+=smoothZ;
+          bone.userData.courtsideOffset=[smoothX,smoothY,smoothZ];
         });
       }
 
@@ -847,7 +852,10 @@ export default function TestCourt3D({ player, onExit }) {
           rig.updateWorldMatrix(true,true);
           const handAnchor=activeHandBone.getWorldPosition(new THREE.Vector3());
           handAnchor.y-=.12;
-          const handBlend=state.dribble?.12+Math.pow(bounce,1.35)*.76:.88;
+          const specialMove=state.crossTimer>0||state.spinTimer>0||[
+            "behind-back","tween","shammgod","curry-slide","misdirection"
+          ].includes(state.moveType);
+          const handBlend=state.protect?.62:specialMove?.04:state.dribble?.12+Math.pow(bounce,1.35)*.76:.88;
           ball.position.lerp(handAnchor,handBlend);
         }
         ball.rotation.x+=dt*(state.dribble?11:1.2);
