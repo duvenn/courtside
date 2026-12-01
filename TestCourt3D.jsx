@@ -814,6 +814,20 @@ export default function TestCourt3D({ player, onExit }) {
             else if(state.pose==="hesi")ox=activeHand?-.55:-.08;
             else if(state.pose==="stepback"||state.pose==="snatchback")ox=activeHand?-.38:0;
           }
+          if(/hand/.test(name)){
+            if(state.pose==="shoot"||state.pose==="layup"){
+              ox=activeHand?-.30:-.08;
+              oy=activeHand?.08:0;
+            }else if(state.pose==="gather"){
+              ox=activeHand?-.16:-.05;
+            }else if(state.pose==="pass"){
+              ox=activeHand?-.24:-.08;
+            }else if(state.pose==="dribble"){
+              ox=activeHand?.12+dribbleLift*.12:0;
+            }else if(state.pose==="protect"){
+              ox=activeHand?-.12:0;
+            }
+          }
           if(/spine|chest/.test(name)){
             if(state.pose==="shoot"||state.pose==="layup")ox=-.18;
             else if(state.pose==="gather")ox=-.12;
