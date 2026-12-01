@@ -135,7 +135,8 @@ function ModeTile({ mode, onSelect, player }) {
 function App() {
   const [player, setPlayer] = useState(getSavedPlayer);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [careerOpen, setCareerOpen] = useState(false);\n  const [courtOpen, setCourtOpen] = useState(false);
+  const [careerOpen, setCareerOpen] = useState(false);
+  const [courtOpen, setCourtOpen] = useState(false);
   const [draftName, setDraftName] = useState(player.name === "ROOKIE" ? "" : player.name);
   const [draftPosition, setDraftPosition] = useState(player.position);
   const [draftSkinTone, setDraftSkinTone] = useState(player.skinTone || "#805640");
