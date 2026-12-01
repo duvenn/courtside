@@ -304,7 +304,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:true,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:true,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -418,6 +418,7 @@ export default function TestCourt3D({ player, onExit }) {
       state.crossFrom=state.handSide;
       state.crossTo=-state.handSide;
       state.crossTimer=style==="behind-back"?.42:style==="explosive"?.31:.38;
+      state.crossDuration=state.crossTimer;
       state.moveType=style;
       state.moveTimer=state.crossTimer;
       state.pose=style==="behind-back"?"behind-back":"cross";
@@ -532,88 +533,220 @@ export default function TestCourt3D({ player, onExit }) {
       state.dribble=state.ballOwned&&(moving||state.dribbleMode);
       if(state.dribble&&!wasDribbling&&state.pose==="idle")state.pose="dribble";
       if(!state.dribble&&wasDribbling&&state.pose==="dribble")state.pose="idle";
-      const speed=sprint?7.3:4.5;
+      const speed=sprint?7.15:4.2;
       const len=Math.hypot(sideways,forward)||1;
       const inputRightX=Math.cos(state.inputYaw),inputRightZ=-Math.sin(state.inputYaw);
       const inputForwardX=-Math.sin(state.inputYaw),inputForwardZ=-Math.cos(state.inputYaw);
-      const targetX=((inputRightX*sideways+inputForwardX*forward)/len)*speed;
-      const targetZ=((inputRightZ*sideways+inputForwardZ*forward)/len)*speed;
-      state.vx=THREE.MathUtils.damp(state.vx,targetX, moving?11:7,dt);
-      state.vz=THREE.MathUtils.damp(state.vz,targetZ,moving?11:7,dt);
+      const targetX=state.isChargingShot?0:((inputRightX*sideways+inputForwardX*forward)/len)*speed;
+      const targetZ=state.isChargingShot?0:((inputRightZ*sideways+inputForwardZ*forward)/len)*speed;
+      state.vx=THREE.MathUtils.damp(state.vx,targetX,moving?10:7.5,dt);
+      state.vz=THREE.MathUtils.damp(state.vz,targetZ,moving?10:7.5,dt);
       state.x=THREE.MathUtils.clamp(state.x+state.vx*dt,-6.5,6.5);
       state.z=THREE.MathUtils.clamp(state.z+state.vz*dt,-12.4,12.4);
-      if(moving){state.heading=Math.atan2(state.vx,-state.vz);const nextStatus=sprint?"SPRINTING":"MOVING";if(nextStatus!==lastStatus){lastStatus=nextStatus;setStatus(nextStatus);}}
+      if(moving&&!state.isChargingShot){state.heading=Math.atan2(state.vx,-state.vz);const nextStatus=sprint?"SPRINTING":"MOVING";if(nextStatus!==lastStatus){lastStatus=nextStatus;setStatus(nextStatus);}}
       else if(!state.shot&&lastStatus!=="READY"){lastStatus="READY";setStatus("READY");}
+
+      if(state.moveTimer>0){
+        state.moveTimer=Math.max(0,state.moveTimer-dt);
+        if(state.moveTimer===0&&state.crossTimer<=0&&state.spinTimer<=0){
+          state.moveType="";
+          state.pose=state.dribble?"dribble":"idle";
+          state.poseTime=0;
+        }
+      }
+      if(state.crossTimer>0){
+        state.crossTimer=Math.max(0,state.crossTimer-dt);
+        if(state.crossTimer===0){
+          state.handSide=state.crossTo;
+          if(state.moveTimer<=0){state.moveType="";state.pose=state.dribble?"dribble":"idle";}
+        }
+      }
+      if(state.spinTimer>0){
+        state.spinTimer=Math.max(0,state.spinTimer-dt);
+        const p=1-state.spinTimer/.58;
+        state.heading=state.spinStart+p*Math.PI*2;
+        if(state.spinTimer===0){
+          state.moveType="";
+          state.pose=state.dribble?"dribble":"idle";
+        }
+      }
       playerGroup.position.set(state.x,0,state.z);
       playerGroup.rotation.y=state.heading+Math.PI;
+
       if(mixer){
-        const next=moving?(sprint? "run":"walk"):"idle";
+        const next=state.isChargingShot?"idle":moving?(sprint?"run":"walk"):"idle";
         const clip=gltfClipName(next);
-        if(clip&&state.anim!==clip.name){const a=mixer.clipAction(clip);a.reset().fadeIn(.18).play();if(activeAction)activeAction.fadeOut(.18);activeAction=a;state.anim=clip.name;}
+        if(clip&&state.anim!==clip.name){
+          const a=mixer.clipAction(clip);
+          a.reset().fadeIn(.16).play();
+          if(activeAction)activeAction.fadeOut(.16);
+          activeAction=a;
+          state.anim=clip.name;
+        }
         mixer.update(dt);
-      } else if(rig){
-        rig.position.y=Math.abs(Math.sin(t*(moving?10:1.5)))*(moving?.035:.008);
+      }else if(rig){
+        rig.position.y=Math.abs(Math.sin(t*(moving?9.5:1.5)))*(moving?.025:.006);
       }
+
+      // Procedural upper-body layer is additive on top of the rigged Idle/Walk/Run clips.
       if(rig&&bones.length){
         state.poseTime+=dt;
-        bones.forEach(({bone,name,base})=>{
-          bone.rotation.copy(base);
-          const side=name.includes("left")?-1:1,pose=state.pose;
+        const dribblePhase=t*(sprint?9.3:7.25)+(state.handSide<0?Math.PI:0);
+        bones.forEach(({bone,name})=>{
+          const previous=bone.userData.courtsideOffset||[0,0,0];
+          bone.rotation.x-=previous[0];bone.rotation.y-=previous[1];bone.rotation.z-=previous[2];
+          let ox=0,oy=0,oz=0;
+          const isLeft=/_l$|left/.test(name);
+          const activeHand=state.handSide>0?!isLeft:isLeft;
           if(/upperarm|shoulder/.test(name)){
-            if(pose==="shoot"||pose==="layup")bone.rotation.x-=.95;
-            else if(pose==="pass")bone.rotation.x-=.62;
-            else if(pose==="dribble")bone.rotation.x+=.28*Math.sin(t*10)*side;
-            else if(pose==="cross")bone.rotation.z+=.38*side;
-            else if(moving)bone.rotation.x-=Math.sin(t*(sprint?13:9))*.16;
+            if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-.95:-.48;
+            else if(state.pose==="gather")ox=activeHand?-.78:-.28;
+            else if(state.pose==="pass")ox=activeHand?-.74:-.22;
+            else if(state.pose==="dribble")ox=activeHand?-.32+Math.sin(dribblePhase)*.12:-.04;
+            else if(state.pose==="cross"||state.pose==="behind-back")oz=(isLeft?1:-1)*.32;
+            else if(state.pose==="hesi")ox=activeHand?-.46:-.08;
+            else if(state.pose==="stepback"||state.pose==="snatchback")ox=activeHand?-.20:.08;
+            else if(state.pose==="spin")oz=(isLeft?1:-1)*.2;
+            else if(moving)ox=-Math.sin(t*(sprint?12:8.4))*.17;
           }
           if(/forearm|lowerarm/.test(name)){
-            if(pose==="shoot"||pose==="layup")bone.rotation.x-=1.05;
-            else if(pose==="pass")bone.rotation.x-=.72;
-            else if(pose==="dribble")bone.rotation.x+=.48*Math.max(0,Math.sin(t*10))*side;
-            else if(pose==="cross")bone.rotation.x-=.35;
+            if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-1.05:-.62;
+            else if(state.pose==="gather")ox=activeHand?-.86:-.44;
+            else if(state.pose==="pass")ox=activeHand?-.72:-.24;
+            else if(state.pose==="dribble")ox=activeHand?.48*Math.max(0,Math.sin(dribblePhase)):.04;
+            else if(state.pose==="cross"||state.pose==="behind-back")ox=-.42;
+            else if(state.pose==="hesi")ox=activeHand?-.55:-.08;
+            else if(state.pose==="stepback"||state.pose==="snatchback")ox=activeHand?-.38:0;
           }
           if(/spine|chest/.test(name)){
-            if(pose==="shoot"||pose==="layup")bone.rotation.x-=.16;
-            else if(pose==="dribble")bone.rotation.x+=.1;
-            else if(moving)bone.rotation.x+=sprint? .09 : .035;
+            if(state.pose==="shoot"||state.pose==="layup")ox=-.18;
+            else if(state.pose==="gather")ox=-.12;
+            else if(state.pose==="dribble")ox=.10;
+            else if(state.pose==="hesi")ox=-.08;
+            else if(state.pose==="stepback"||state.pose==="snatchback")ox=.12;
+            else if(moving)ox=sprint?.11:.045;
           }
-          if(/head|neck/.test(name)&&moving)bone.rotation.y+=Math.sin(t*2)*.035;
+          if(/hips|pelvis/.test(name)){
+            if(state.pose==="dribble"||state.pose==="hesi")ox=.07;
+            if(moving)oz=Math.sin(t*(sprint?12:8.5))*.025;
+          }
+          if(/head|neck/.test(name)&&moving)oy=Math.sin(t*2.1)*.035;
+          bone.rotation.x+=ox;bone.rotation.y+=oy;bone.rotation.z+=oz;
+          bone.userData.courtsideOffset=[ox,oy,oz];
         });
-        if(state.crossTimer>0){
-          state.crossTimer=Math.max(0,state.crossTimer-dt);
-          if(state.crossTimer===0){state.handSide=state.crossTo;state.pose=state.dribble?"dribble":"idle";state.poseTime=0;}
-        }
-        if(["shoot","layup","pass"].includes(state.pose)&&state.poseTime>.72){state.pose=state.dribble?"dribble":"idle";state.poseTime=0;}
       }
+
+      if(state.isChargingShot){
+        state.shotCharge=THREE.MathUtils.clamp((t-state.chargeStart)/1.05,0,1);
+        if(t-lastChargePaint>.045){setShotMeter(state.shotCharge);lastChargePaint=t;}
+      }else if(state.shotCharge!==0){
+        state.shotCharge=0;
+        setShotMeter(0);
+      }
+
       if(state.ballOwned){
         const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
         const forwardBall=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
-        const crossProgress=state.crossTimer>0?1-state.crossTimer/.46:1;
+        const crossProgress=state.crossTimer>0?1-state.crossTimer/(state.crossDuration||.38):1;
         const crossEase=crossProgress*crossProgress*(3-2*crossProgress);
-        const activeSide=state.crossTimer>0
-          ?THREE.MathUtils.lerp(state.crossFrom,state.crossTo,crossEase)
-          :state.handSide;
-        const dribblePhase=t*(sprint?10.5:8.2)+(state.handSide<0?Math.PI:0);
-        const bounce=state.dribble?Math.abs(Math.sin(dribblePhase))*.78:0;
-        const ballSide=state.dribble?activeSide*.53:activeSide*.4;
-        const ballForward=state.dribble?.3:.24;
-        const ballHeight=state.dribble?.24+bounce:1.02;
+        const activeSide=state.crossTimer>0?THREE.MathUtils.lerp(state.crossFrom,state.crossTo,crossEase):state.handSide;
+        let ballSide=state.dribble?activeSide*.52:activeSide*.36;
+        let ballForward=state.dribble?.30:.20;
+        if(state.moveType==="behind-back"){ballSide=activeSide*.45;ballForward=-.16;}
+        if(state.moveType==="hesi"||state.moveType==="moving-hesi"||state.moveType==="push-hesi")ballForward=.42;
+        if(state.spinTimer>0){
+          const p=1-state.spinTimer/.58;
+          ballSide=Math.cos(p*Math.PI*2)*.44;
+          ballForward=.18+Math.sin(p*Math.PI*2)*.34;
+        }
+        const bounce=Math.abs(Math.sin(dribblePhase));
+        let ballHeight=state.dribble?.12+.98*bounce:1.13;
+        if(state.moveType==="hesi"||state.moveType==="moving-hesi")ballHeight=.78+.10*Math.sin(state.poseTime*11);
+        if(state.crossTimer>0)ballHeight=.18+.5*Math.sin(crossProgress*Math.PI);
+        if(state.spinTimer>0)ballHeight=.28+.50*Math.abs(Math.sin((1-state.spinTimer/.58)*Math.PI*2));
         ball.position.set(
           state.x+right.x*ballSide+forwardBall.x*ballForward,
           ballHeight,
           state.z+right.z*ballSide+forwardBall.z*ballForward
         );
-        if(state.crossTimer>0)ball.position.y=Math.min(ball.position.y,.72+Math.sin(crossProgress*Math.PI)*.16);
-        ball.rotation.x+=dt*(state.dribble?10:1.4);
-        ball.rotation.z+=dt*(state.dribble?2.3:0.35);
-      } else if(state.shot){
+        ball.rotation.x+=dt*(state.dribble?11:1.2);
+        ball.rotation.z+=dt*(state.dribble?3.2:.45);
+      }else if(state.shot){
         state.shotTime+=dt;
+        const previous=ball.position.clone();
         ball.position.addScaledVector(state.ballVelocity,dt);
-        state.ballVelocity.y-=9.8*dt;
-        ball.rotation.x+=dt*8;
-        if(ball.position.y<.24){ball.position.y=.24;state.ballVelocity.y=Math.abs(state.ballVelocity.y)*.48;state.ballVelocity.x*=.72;state.ballVelocity.z*=.72;}
-        if(state.shotTime>2.5){state.shot=false;state.ballOwned=true;state.dribble=false;state.dribbleMode=false;state.ballVelocity.set(0,0,0);state.pose="idle";state.handSide=1;setAction("REGAINED POSSESSION");}
+        state.ballVelocity.y-=9.81*dt;
+        ball.rotation.x+=dt*10;
+        ball.rotation.z+=dt*2.4;
+
+        const hoopZ=state.attackDirection*12.72;
+        if(state.shotKind!=="pass"&&!state.shotScored&&previous.y>3.05&&ball.position.y<=3.05&&Math.hypot(ball.position.x,ball.position.z-hoopZ)<.092&&state.ballVelocity.y<0){
+          state.shotScored=true;
+          state.score+=1;
+          state.netPulse=1;
+          setScore(state.score);
+          setShotResult("BUCKET");
+          setStatus("SCORED");
+          setAction("CLEAN THROUGH THE NET");
+        }
+
+        const boardZ=state.attackDirection*13.12;
+        const crossedBoard=(previous.z-boardZ)*state.attackDirection<0&&(ball.position.z-boardZ)*state.attackDirection>=0;
+        if(state.shotKind!=="pass"&&!state.shotScored&&crossedBoard&&Math.abs(ball.position.x)<.92&&ball.position.y>3.0&&ball.position.y<4.08){
+          ball.position.z=boardZ-state.attackDirection*.13;
+          state.ballVelocity.z*=-.62;
+          state.ballVelocity.y*=.82;
+          setAction("BACKBOARD");
+        }
+
+        if(state.shotKind!=="pass"&&!state.shotScored){
+          const dx=ball.position.x, dz=ball.position.z-hoopZ;
+          const radial=Math.hypot(dx,dz);
+          if(Math.abs(ball.position.y-3.05)<.13&&radial>.095&&radial<.36){
+            const normal=new THREE.Vector3(dx/(radial||1),0,dz/(radial||1));
+            const speedInto=state.ballVelocity.dot(normal);
+            if(speedInto<0){
+              ball.position.addScaledVector(normal,.025);
+              state.ballVelocity.addScaledVector(normal,-1.55*speedInto);
+              state.ballVelocity.y=Math.max(state.ballVelocity.y,1.05);
+              setAction("RIM OUT");
+            }
+          }
+        }
+
+        if(ball.position.y<.12){
+          ball.position.y=.12;
+          if(state.ballVelocity.y<0)state.ballVelocity.y=Math.abs(state.ballVelocity.y)*.48;
+          state.ballVelocity.x*=.78;
+          state.ballVelocity.z*=.78;
+        }
+        if(state.shotTime>(state.shotKind==="pass"?1.65:3.2)){
+          state.shot=false;
+          state.ballOwned=true;
+          state.dribble=true;
+          state.dribbleMode=true;
+          state.ballVelocity.set(0,0,0);
+          state.pose="idle";
+          state.moveType="";
+          state.handSide=1;
+          if(!state.shotScored&&state.shotKind!=="pass"){
+            setShotResult("MISS");
+            setAction("REBOUND · POSSESSION RESET");
+            setStatus("REBOUND");
+          }else if(state.shotKind==="pass"){
+            setAction("PASS COMPLETE · RESET");
+          }
+        }
       }
+
+      state.netPulse=Math.max(0,state.netPulse-dt*2.6);
+      (court.userData.hoops||[]).forEach((hoop,i)=>{
+        if(hoop.userData.netGroup){
+          const pulse=state.netPulse;
+          hoop.userData.netGroup.rotation.z=Math.sin(t*8+i)*pulse*.11;
+          hoop.userData.netGroup.scale.y=1+pulse*.09;
+        }
+      });
       // 2K Low-style baseline camera: fixed court axis, tracks the ball-handler,
       // and auto-flips only when the player commits to attacking the opposite end.
       // Unlike an orbit camera, lateral movement never changes the camera angle.
