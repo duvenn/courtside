@@ -47,7 +47,7 @@ function ModeTile({ mode }) {
     <div className={"mode-art art-" + mode.art}>
       <span className="mode-index">{mode.id}</span>
       <div className="mode-illustration">
-        {mode.art === "career" && <><i className="art-player-head"/><i className="art-player-body"/><i className="art-player-leg left"/><i className="art-player-leg right"/></>}
+        {mode.art === "career" && <PlayerModel compact/>}
         {mode.art === "team" && <><i/><i/><i/><i/><i/></>}
         {mode.art === "season" && <><Trophy size={51}/><i/></>}
         {mode.art === "play" && <><i className="art-ball"/><i className="art-court"/></>}
