@@ -650,7 +650,13 @@ export default function TestCourt3D({ player, onExit }) {
       state.vz=THREE.MathUtils.damp(state.vz,targetZ,moving?10:7.5,dt);
       state.x=THREE.MathUtils.clamp(state.x+state.vx*dt,-6.5,6.5);
       state.z=THREE.MathUtils.clamp(state.z+state.vz*dt,-12.4,12.4);
-      if(moving&&!state.isChargingShot){state.heading=Math.atan2(state.vx,-state.vz);const nextStatus=sprint?"SPRINTING":"MOVING";if(nextStatus!==lastStatus){lastStatus=nextStatus;setStatus(nextStatus);}}
+      if(moving&&!state.isChargingShot){
+        const targetHeading=Math.atan2(state.vx,-state.vz);
+        const turnDelta=Math.atan2(Math.sin(targetHeading-state.heading),Math.cos(targetHeading-state.heading));
+        state.heading+=turnDelta*(1-Math.exp(-9.5*dt));
+        const nextStatus=sprint?"SPRINTING":"MOVING";
+        if(nextStatus!==lastStatus){lastStatus=nextStatus;setStatus(nextStatus);}
+      }
       else if(!state.shot&&lastStatus!=="READY"){lastStatus="READY";setStatus("READY");}
 
       if(state.moveTimer>0){
