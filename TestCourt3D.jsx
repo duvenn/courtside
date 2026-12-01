@@ -706,6 +706,14 @@ export default function TestCourt3D({ player, onExit }) {
       playerGroup.position.set(state.x,jumpHeight,state.z);
       playerGroup.rotation.y=state.heading+Math.PI;
 
+      // Remove last frame's additive offsets before the animation mixer writes
+      // the new clip pose. This keeps locomotion clips as the base layer.
+      if(rig&&bones.length){
+        bones.forEach(({bone})=>{
+          const previousOffset=bone.userData.courtsideOffsetQuat;
+          if(previousOffset)bone.quaternion.multiply(previousOffset.clone().invert());
+        });
+      }
       if(mixer){
         const next=state.isChargingShot?"idle":moving?(sprint?"run":"walk"):"idle";
         const clip=gltfClipName(next);
@@ -729,7 +737,6 @@ export default function TestCourt3D({ player, onExit }) {
         const moveBlend=state.moveTimer>0?Math.min(1,state.moveTimer/.18):0;
         bones.forEach(({bone,name})=>{
           const previous=bone.userData.courtsideOffset||[0,0,0];
-          bone.rotation.x-=previous[0];bone.rotation.y-=previous[1];bone.rotation.z-=previous[2];
           let ox=0,oy=0,oz=0;
           const isLeft=/_l$|left/.test(name);
           const activeHand=state.handSide>0?!isLeft:isLeft;
@@ -794,8 +801,10 @@ export default function TestCourt3D({ player, onExit }) {
           const smoothX=THREE.MathUtils.damp(previous[0],ox,17,dt);
           const smoothY=THREE.MathUtils.damp(previous[1],oy,17,dt);
           const smoothZ=THREE.MathUtils.damp(previous[2],oz,17,dt);
-          bone.rotation.x+=smoothX;bone.rotation.y+=smoothY;bone.rotation.z+=smoothZ;
+          const offsetQuat=new THREE.Quaternion().setFromEuler(new THREE.Euler(smoothX,smoothY,smoothZ));
+          bone.quaternion.multiply(offsetQuat);
           bone.userData.courtsideOffset=[smoothX,smoothY,smoothZ];
+          bone.userData.courtsideOffsetQuat=offsetQuat;
         });
       }
 
