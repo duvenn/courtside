@@ -1,15 +1,7 @@
 import * as THREE from "three";
 
-const standard = (color, roughness = 0.72, metalness = 0) =>
+const standard = (color, roughness = 0.78, metalness = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
-
-const mesh = (geometry, material, name) => {
-  const item = new THREE.Mesh(geometry, material);
-  item.name = name;
-  item.castShadow = true;
-  item.receiveShadow = true;
-  return item;
-};
 
 function findBone(root, pattern) {
   let found = null;
@@ -19,264 +11,227 @@ function findBone(root, pattern) {
   return found;
 }
 
-function addFaceAndHair(root, { skinTone, hairColor, hairStyle }) {
-  const head = findBone(root, /mixamorigHead$/i) || findBone(root, /head$/i);
+function measureHeadInBoneSpace(root, head) {
+  root.updateMatrixWorld(true);
+  const bounds = new THREE.Box3();
+  const point = new THREE.Vector3();
+  let samples = 0;
+  root.traverse((node) => {
+    if (!node.isSkinnedMesh || !node.skeleton) return;
+    node.skeleton.update();
+    const boneIndex = node.skeleton.bones.indexOf(head);
+    const indices = node.geometry?.getAttribute("skinIndex");
+    const weights = node.geometry?.getAttribute("skinWeight");
+    if (boneIndex < 0 || !indices || !weights) return;
+    for (let i = 0; i < indices.count; i += 1) {
+      let influence = 0;
+      for (let j = 0; j < 4; j += 1) {
+        if (indices.getComponent(i, j) === boneIndex) influence = Math.max(influence, weights.getComponent(i, j));
+      }
+      if (influence < 0.2) continue;
+      node.getVertexPosition(i, point);
+      node.localToWorld(point);
+      head.worldToLocal(point);
+      bounds.expandByPoint(point);
+      samples += 1;
+    }
+  });
+  if (samples < 8 || bounds.isEmpty()) {
+    return {
+      min: new THREE.Vector3(-0.075, -0.095, -0.06),
+      max: new THREE.Vector3(0.075, 0.105, 0.075),
+    };
+  }
+  return { min: bounds.min.clone(), max: bounds.max.clone() };
+}
+
+function makeFaceTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, 512, 512);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  // Clean, visible facial features rather than tiny floating geometry.
+  ctx.fillStyle = "#f5eee6";
+  ctx.beginPath(); ctx.ellipse(178, 210, 34, 22, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(334, 210, 34, 22, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "#281c18";
+  ctx.beginPath(); ctx.ellipse(180, 212, 14, 17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(332, 212, 14, 17, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#0d1012";
+  ctx.beginPath(); ctx.arc(182, 211, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(334, 211, 7, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = "#211813";
+  ctx.lineWidth = 18;
+  ctx.beginPath(); ctx.moveTo(136, 167); ctx.quadraticCurveTo(178, 144, 218, 168); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(294, 168); ctx.quadraticCurveTo(335, 145, 376, 167); ctx.stroke();
+
+  ctx.strokeStyle = "rgba(55,31,25,.78)";
+  ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(256, 218); ctx.quadraticCurveTo(245, 262, 255, 277); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(248, 279); ctx.quadraticCurveTo(256, 285, 264, 279); ctx.stroke();
+
+  ctx.strokeStyle = "#54251f";
+  ctx.lineWidth = 13;
+  ctx.beginPath(); ctx.moveTo(206, 339); ctx.quadraticCurveTo(256, 363, 306, 339); ctx.stroke();
+  ctx.strokeStyle = "rgba(245,219,204,.62)";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(224, 340); ctx.quadraticCurveTo(256, 349, 288, 340); ctx.stroke();
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function addAthleteFaceAndHair(root, { hairColor, hairStyle }) {
+  const head = findBone(root, /^(mixamorig)?head$/i);
   if (!head) return;
+  const { min, max } = measureHeadInBoneSpace(root, head);
+  const width = Math.max(0.11, max.x - min.x);
+  const height = Math.max(0.14, max.y - min.y);
+  const depth = Math.max(0.11, max.z - min.z);
+  const cx = (min.x + max.x) * 0.5;
+  const cz = (min.z + max.z) * 0.5;
 
-  const skin = standard(skinTone, 0.78);
-  const hair = standard(hairColor, 0.94);
-  const brow = standard(hairColor, 0.92);
-  const eyeWhite = standard("#f4eee5", 0.35);
-  const iris = standard("#4a3024", 0.34);
-  const pupil = standard("#111315", 0.24);
-  const lip = standard("#5d302a", 0.75);
-
-  const face = new THREE.Group();
-  face.name = "Courtside face details";
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(width * 0.78, height * 0.60),
+    new THREE.MeshBasicMaterial({
+      map: makeFaceTexture(),
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    })
+  );
+  face.name = "Courtside fitted face";
+  face.position.set(cx, min.y + height * 0.54, max.z + 0.002);
   head.add(face);
 
-  // Soft facial plane follows the head bone so the features remain aligned in motion.
-  const facePlane = mesh(new THREE.SphereGeometry(0.074, 24, 18), skin, "Face plane");
-  facePlane.scale.set(0.84, 1.02, 0.25);
-  facePlane.position.set(0, 0.072, 0.066);
-  face.add(facePlane);
-
-  [-1, 1].forEach((side) => {
-    const ear = mesh(new THREE.SphereGeometry(0.018, 14, 12), skin, "Ear");
-    ear.scale.set(0.68, 1.12, 0.65);
-    ear.position.set(side * 0.075, 0.065, 0.005);
-    face.add(ear);
-
-    const eyeSocket = mesh(new THREE.SphereGeometry(0.014, 16, 12), eyeWhite, "Eye");
-    eyeSocket.scale.set(1.08, 0.72, 0.62);
-    eyeSocket.position.set(side * 0.031, 0.091, 0.084);
-    face.add(eyeSocket);
-
-    const irisMesh = mesh(new THREE.SphereGeometry(0.0074, 12, 10), iris, "Iris");
-    irisMesh.position.set(side * 0.031, 0.09, 0.094);
-    face.add(irisMesh);
-
-    const pupilMesh = mesh(new THREE.SphereGeometry(0.0038, 10, 8), pupil, "Pupil");
-    pupilMesh.position.set(side * 0.031, 0.09, 0.1);
-    face.add(pupilMesh);
-
-    const eyebrow = mesh(new THREE.BoxGeometry(0.034, 0.006, 0.008), brow, "Eyebrow");
-    eyebrow.position.set(side * 0.031, 0.112, 0.086);
-    eyebrow.rotation.z = side * -0.055;
-    face.add(eyebrow);
-  });
-
-  const nose = mesh(new THREE.SphereGeometry(0.014, 14, 12), skin, "Nose");
-  nose.scale.set(0.72, 1.1, 0.85);
-  nose.position.set(0, 0.061, 0.095);
-  face.add(nose);
-
-  const mouthCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.018, 0.027, 0.083),
-    new THREE.Vector3(0, 0.024, 0.088),
-    new THREE.Vector3(0.018, 0.027, 0.083),
-  ]);
-  const mouth = mesh(new THREE.TubeGeometry(mouthCurve, 12, 0.0027, 5, false), lip, "Mouth");
-  face.add(mouth);
-
-  // A fitted scalp cap and short textured curls create a readable silhouette from gameplay distance.
-  const cap = mesh(
-    new THREE.SphereGeometry(0.09, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.58),
-    hair,
-    "Hair cap"
+  const hairMat = standard(hairColor || "#171514", 0.95);
+  const cap = new THREE.Mesh(
+    new THREE.SphereGeometry(1, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    hairMat
   );
-  cap.scale.set(1.02, 0.82, 1.08);
-  cap.position.set(0, 0.125, -0.004);
-  face.add(cap);
+  cap.name = "Courtside fitted hair cap";
+  cap.scale.set(width * 0.56, height * (hairStyle === "buzz" ? 0.25 : 0.32), depth * 0.57);
+  cap.position.set(cx, max.y - height * 0.13, cz);
+  head.add(cap);
 
   if (hairStyle === "short-curls") {
-    const curlGeo = new THREE.SphereGeometry(0.012, 10, 8);
-    for (let row = 0; row < 4; row += 1) {
+    const curlGeometry = new THREE.SphereGeometry(Math.max(0.005, width * 0.055), 10, 8);
+    for (let row = 0; row < 3; row += 1) {
       for (let col = -3; col <= 3; col += 1) {
-        const x = col * 0.019 + (row % 2) * 0.008;
-        const z = 0.045 - row * 0.026;
-        if ((x * x) / 0.0062 + (z * z) / 0.0062 > 0.92) continue;
-        const curl = mesh(curlGeo, hair, "Hair curl");
-        curl.scale.set(1, 0.9, 0.86);
-        curl.position.set(x, 0.185 - Math.abs(x) * 0.08 - row * 0.002, z);
-        face.add(curl);
+        const curl = new THREE.Mesh(curlGeometry, hairMat);
+        const x = cx + col * width * 0.105;
+        const z = cz + (row - 1) * depth * 0.22;
+        const dome = Math.max(0, 1 - (col * col) / 13 - ((row - 1) ** 2) * 0.2);
+        curl.position.set(x, max.y - height * 0.02 + dome * height * 0.035, z);
+        head.add(curl);
       }
-    }
-    for (let i = -2; i <= 2; i += 1) {
-      const curl = mesh(new THREE.SphereGeometry(0.011, 10, 8), hair, "Front hairline");
-      curl.position.set(i * 0.025, 0.108 + Math.abs(i) * 0.002, 0.068);
-      face.add(curl);
     }
   } else if (hairStyle === "waves") {
-    for (let row = 0; row < 4; row += 1) {
-      const z = 0.044 - row * 0.027;
+    for (let row = 0; row < 3; row += 1) {
       const points = [];
       for (let step = 0; step <= 12; step += 1) {
-        const x = -0.069 + step * 0.0115;
-        const y = 0.176 - (x * x) * 1.2 + Math.sin(step * 1.2 + row * 0.6) * 0.003;
+        const x = cx - width * 0.48 + (step / 12) * width * 0.96;
+        const y = max.y - height * 0.045 + Math.sin(step * 1.25 + row * 0.7) * height * 0.018;
+        const z = cz + (row - 1) * depth * 0.19;
         points.push(new THREE.Vector3(x, y, z));
       }
-      const ridge = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 20, 0.004, 5, false), brow, "Hair wave");
-      face.add(ridge);
+      const ridge = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 20, Math.max(0.002, width * 0.018), 5, false),
+        hairMat
+      );
+      ridge.name = "Courtside wave ridge";
+      head.add(ridge);
     }
   }
 }
 
-function addBasketballUniform(root, { jerseyNumber, jerseyColor, shortsColor, trimColor }) {
-  const uniform = new THREE.Group();
-  uniform.name = "Courtside basketball uniform";
-  root.add(uniform);
-
-  const jerseyMat = standard(jerseyColor, 0.68, 0.02);
-  const shortsMat = standard(shortsColor, 0.78);
-  const trimMat = standard(trimColor, 0.56);
-
-  const jersey = mesh(new THREE.CylinderGeometry(0.245, 0.215, 0.66, 36, 2, true), jerseyMat, "Jersey");
-  jersey.position.set(0, 1.17, 0);
-  uniform.add(jersey);
-
-  const hem = mesh(new THREE.TorusGeometry(0.216, 0.012, 8, 40), trimMat, "Jersey hem");
-  hem.rotation.x = Math.PI / 2;
-  hem.position.set(0, 0.84, 0);
-  uniform.add(hem);
-
-  const collar = mesh(new THREE.TorusGeometry(0.086, 0.012, 8, 32), trimMat, "Jersey collar");
-  collar.rotation.x = Math.PI / 2;
-  collar.position.set(0, 1.49, 0);
-  uniform.add(collar);
-
-  // Shoulder straps and side inserts give the jersey a basketball cut instead of a plain tube.
-  [-1, 1].forEach((side) => {
-    const strap = mesh(new THREE.BoxGeometry(0.07, 0.19, 0.025), trimMat, "Jersey shoulder trim");
-    strap.position.set(side * 0.185, 1.405, 0.105);
-    uniform.add(strap);
-
-    const sidePanel = mesh(new THREE.BoxGeometry(0.018, 0.48, 0.018), trimMat, "Jersey side panel");
-    sidePanel.position.set(side * 0.22, 1.17, 0.1);
-    uniform.add(sidePanel);
+function recolorAthleteKit(root, { skinTone, jerseyColor, shortsColor, trimColor }) {
+  root.traverse((node) => {
+    if (!node.isMesh || !node.material) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.forEach((material) => {
+      if (!material.color) return;
+      const role = `${node.name} ${material.name}`.toLowerCase();
+      if (/skin|body|face|arm|leg|head/.test(role)) {
+        material.color.set(skinTone || "#805640");
+      } else if (/jersey|uniform|shirt|top/.test(role)) {
+        material.color.set(jerseyColor || "#b92f32");
+      } else if (/short/.test(role)) {
+        material.color.set(shortsColor || "#171c22");
+      } else if (/trim|stripe|band|waist/.test(role)) {
+        material.color.set(trimColor || "#f0e9dc");
+      } else {
+        const c = material.color;
+        // The published athlete kit is purple/gold. Remap those two palette families,
+        // while leaving skin, white footwear and neutral details untouched.
+        if (c.b > c.r * 1.18 && c.b > c.g * 1.08) c.set(jerseyColor || "#b92f32");
+        else if (c.r > 0.48 && c.g > 0.32 && c.b < 0.30 && Math.abs(c.r - c.g) < 0.34) c.set(trimColor || "#f0e9dc");
+      }
+      material.needsUpdate = true;
+    });
   });
-
-  const shorts = mesh(new THREE.CylinderGeometry(0.225, 0.205, 0.36, 36, 2, true), shortsMat, "Basketball shorts");
-  shorts.position.set(0, 0.68, 0);
-  uniform.add(shorts);
-
-  const waistband = mesh(new THREE.TorusGeometry(0.218, 0.018, 8, 40), trimMat, "Shorts waistband");
-  waistband.rotation.x = Math.PI / 2;
-  waistband.position.set(0, 0.86, 0);
-  uniform.add(waistband);
-
-  [-1, 1].forEach((side) => {
-    const stripe = mesh(new THREE.BoxGeometry(0.018, 0.3, 0.014), trimMat, "Shorts side stripe");
-    stripe.position.set(side * 0.205, 0.68, 0.09);
-    uniform.add(stripe);
-  });
-
-  // Readable jersey numbers on front and back.
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  ctx.clearRect(0, 0, 256, 256);
-  ctx.fillStyle = "#f7f1e8";
-  ctx.font = "900 164px Arial";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(String(jerseyNumber).slice(0, 2), 128, 132);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-
-  const numberMat = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
-  const frontNumber = mesh(new THREE.PlaneGeometry(0.19, 0.2), numberMat, "Jersey front number");
-  frontNumber.position.set(0, 1.19, 0.249);
-  uniform.add(frontNumber);
-
-  const backNumber = mesh(new THREE.PlaneGeometry(0.19, 0.2), numberMat, "Jersey back number");
-  backNumber.position.set(0, 1.19, -0.249);
-  backNumber.rotation.y = Math.PI;
-  uniform.add(backNumber);
 }
 
-function addSocksAndShoes(root, { shoeColor, soleColor, sockColor, trimColor }) {
-  const socks = standard(sockColor, 0.92);
-  const sockStripe = standard(trimColor, 0.75);
-  const shoeUpper = standard(shoeColor, 0.6);
-  const sole = standard(soleColor, 0.74);
-  const accent = standard(trimColor, 0.58);
-
-  [-1, 1].forEach((side) => {
-    const sideName = side < 0 ? "Left" : "Right";
-    const foot = findBone(root, new RegExp(`mixamorig${sideName}Foot$`, "i"));
-    if (!foot) return;
-
-    const sock = new THREE.Group();
-    sock.name = `${sideName} crew sock`;
-    foot.add(sock);
-
-    const cuff = mesh(new THREE.CylinderGeometry(0.047, 0.052, 0.16, 20, 1, true), socks, "Crew sock");
-    cuff.position.set(0, 0.09, -0.006);
-    sock.add(cuff);
-
-    const stripe = mesh(new THREE.TorusGeometry(0.048, 0.004, 6, 24), sockStripe, "Sock stripe");
-    stripe.position.set(0, 0.155, -0.006);
-    sock.add(stripe);
-
-    const shoe = new THREE.Group();
-    shoe.name = `${sideName} basketball sneaker`;
-    foot.add(shoe);
-    shoe.position.set(0, -0.018, 0.012);
-
-    const upper = mesh(new THREE.SphereGeometry(1, 24, 16), shoeUpper, "Sneaker upper");
-    upper.scale.set(0.09, 0.06, 0.16);
-    upper.position.set(0, -0.025, 0.066);
-    shoe.add(upper);
-
-    const heel = mesh(new THREE.BoxGeometry(0.105, 0.065, 0.065), shoeUpper, "Sneaker heel");
-    heel.position.set(0, -0.024, -0.01);
-    shoe.add(heel);
-
-    const midsole = mesh(new THREE.BoxGeometry(0.178, 0.027, 0.305), sole, "Sneaker midsole");
-    midsole.position.set(0, -0.075, 0.065);
-    shoe.add(midsole);
-
-    const outsole = mesh(new THREE.BoxGeometry(0.18, 0.012, 0.31), accent, "Sneaker outsole");
-    outsole.position.set(0, -0.091, 0.065);
-    shoe.add(outsole);
-
-    const tongue = mesh(new THREE.BoxGeometry(0.055, 0.045, 0.075), accent, "Sneaker tongue");
-    tongue.position.set(0, 0.012, 0.07);
-    shoe.add(tongue);
-
-    for (let lace = 0; lace < 4; lace += 1) {
-      const laceBar = mesh(new THREE.BoxGeometry(0.07, 0.006, 0.009), accent, "Sneaker lace");
-      laceBar.position.set(0, 0.025 + lace * 0.008, 0.025 + lace * 0.02);
-      shoe.add(laceBar);
-    }
+function addAthleteSocks(root, trimColor = "#f0e9dc") {
+  const sockMaterial = standard(trimColor, 0.9);
+  ["L", "R"].forEach((side) => {
+    const lowerLeg = findBone(root, new RegExp(`^(LowerLeg|mixamorigLeftLeg|mixamorigRightLeg)_?${side}$`, "i"))
+      || findBone(root, new RegExp(`^(mixamorig)?${side === "L" ? "LeftLeg" : "RightLeg}$`, "i"));
+    if (!lowerLeg) return;
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.048, 0.17, 16, 1, true), sockMaterial);
+    sock.name = `Courtside ${side} sock`;
+    sock.position.set(0, -0.085, 0);
+    lowerLeg.add(sock);
   });
 }
 
 function addHandBall(root) {
-  const rightHand = findBone(root, /mixamorigRightHand$/i);
+  const rightHand = findBone(root, /^(Hand_R|mixamorigRightHand)$/i);
   const holder = rightHand || root;
   const ball = new THREE.Group();
   ball.name = "Preview basketball";
-
-  const ballMat = standard("#c87936", 0.82);
-  const seamMat = standard("#2b211b", 0.9);
-  const sphere = mesh(new THREE.SphereGeometry(0.125, 32, 24), ballMat, "Basketball");
+  const material = standard("#c87936", 0.8);
+  const seam = standard("#2b211b", 0.9);
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 24), material);
   ball.add(sphere);
-
-  [0, Math.PI / 2].forEach((angle) => {
-    const seam = mesh(new THREE.TorusGeometry(0.126, 0.0045, 6, 48), seamMat, "Basketball seam");
-    seam.rotation.y = angle;
-    ball.add(seam);
+  [0, Math.PI / 2].forEach((rotation) => {
+    const line = new THREE.Mesh(new THREE.TorusGeometry(0.121, 0.003, 6, 40), seam);
+    line.rotation.y = rotation;
+    ball.add(line);
   });
-  const seamC = mesh(new THREE.TorusGeometry(0.126, 0.0045, 6, 48), seamMat, "Basketball seam");
-  seamC.rotation.x = Math.PI / 2;
-  ball.add(seamC);
-
-  if (rightHand) ball.position.set(0, -0.015, 0.13);
-  else ball.position.set(0.34, 0.82, 0.12);
+  ball.position.set(0, -0.01, 0.13);
   holder.add(ball);
+}
+
+function addLegacyAppearance(root, config) {
+  const head = findBone(root, /mixamorigHead$/i);
+  if (!head) return;
+  const faceTexture = makeFaceTexture();
+  const face = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.13, 0.14),
+    new THREE.MeshBasicMaterial({ map: faceTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide })
+  );
+  face.name = "Courtside fitted face";
+  face.position.set(0, 0.065, 0.105);
+  head.add(face);
+  const hair = new THREE.Mesh(
+    new THREE.SphereGeometry(0.1, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.62),
+    standard(config.hairColor, 0.95)
+  );
+  hair.scale.set(1.1, 0.78, 1.08);
+  hair.position.set(0, 0.125, -0.004);
+  hair.name = "Courtside hair";
+  head.add(hair);
 }
 
 export function addPlayerAppearance(root, options = {}) {
@@ -284,20 +239,24 @@ export function addPlayerAppearance(root, options = {}) {
     skinTone: options.skinTone || "#805640",
     hairColor: options.hairColor || "#171514",
     hairStyle: options.hairStyle || "short-curls",
-    jerseyNumber: options.jerseyNumber ?? "23",
     jerseyColor: options.jerseyColor || "#b92f32",
     shortsColor: options.shortsColor || "#171c22",
     trimColor: options.trimColor || "#f0e9dc",
-    shoeColor: options.shoeColor || "#e8e6df",
-    soleColor: options.soleColor || "#262b31",
-    sockColor: options.sockColor || "#f1f0eb",
     showBall: options.showBall ?? false,
   };
-
-  addFaceAndHair(root, config);
-  addBasketballUniform(root, config);
-  addSocksAndShoes(root, config);
-  if (config.showBall) addHandBall(root);
-
+  const athleteRig = !!findBone(root, /^(Head|Hips|UpperArm_L|UpperArm_R)$/i);
+  if (athleteRig) {
+    recolorAthleteKit(root, config);
+    addAthleteFaceAndHair(root, config);
+    addAthleteSocks(root, config.trimColor);
+    if (!config.showBall) {
+      root.traverse((node) => {
+        if (/ball/i.test(node.name) && node.isMesh) node.visible = false;
+      });
+    }
+  } else {
+    addLegacyAppearance(root, config);
+  }
+  if (config.showBall && !athleteRig) addHandBall(root);
   return root;
 }
