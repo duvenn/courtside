@@ -21,22 +21,31 @@ const NAV = [
   { label: "PLAY NOW", icon: Gamepad2 }
 ];
 
-function getSavedPlayer() {
+const DEFAULT_PLAYER = { name: "ROOKIE", position: "PG", skinTone: "#805640", jerseyNumber: "23", overall: 68, coins: 1200 };
+function makeId() { return globalThis.crypto?.randomUUID?.() || "profile-" + Date.now() + "-" + Math.random().toString(36).slice(2); }
+function getSavedProfiles() {
   try {
-    const saved = JSON.parse(localStorage.getItem("courtside-save") || "{}");
-    return {
-      name: saved.player?.name || "ROOKIE",
-      position: saved.player?.position || "PG",
-      skinTone: saved.player?.skinTone || "#805640",
-      jerseyNumber: saved.player?.jerseyNumber || "23",
-      overall: saved.player?.overall || 68,
-      coins: saved.player?.coins || 1200
-    };
+    const raw = JSON.parse(localStorage.getItem("courtside-profiles") || "null");
+    if (raw?.profiles?.length) return { profiles: raw.profiles, activeId: raw.activeId || raw.profiles[0].id };
+    const legacy = JSON.parse(localStorage.getItem("courtside-save") || "null");
+    const player = legacy?.player ? { ...DEFAULT_PLAYER, ...legacy.player } : { ...DEFAULT_PLAYER };
+    const profile = { id: makeId(), label: player.name === "ROOKIE" ? "PLAYER 1" : player.name, player };
+    return { profiles: [profile], activeId: profile.id };
   } catch {
-    return { name: "ROOKIE", position: "PG", skinTone: "#805640", jerseyNumber: "23", overall: 68, coins: 1200 };
+    const profile = { id: makeId(), label: "PLAYER 1", player: { ...DEFAULT_PLAYER } };
+    return { profiles: [profile], activeId: profile.id };
   }
 }
-
+function detectDevice() {
+  const ua = navigator.userAgent || "";
+  const platform = navigator.userAgentData?.platform || navigator.platform || "";
+  const isTablet = /iPad|Tablet|PlayBook|Silk/i.test(ua) || (platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isMobile = !isTablet && (/Mobi|Android|iPhone|iPod/i.test(ua));
+  const type = isTablet ? "TABLET" : isMobile ? "PHONE" : "DESKTOP";
+  const os = /Windows/i.test(ua) ? "WINDOWS" : /Mac|iPhone|iPad/i.test(ua) ? "APPLE" : /Android/i.test(ua) ? "ANDROID" : /Linux/i.test(ua) ? "LINUX" : "UNKNOWN OS";
+  const browser = /Edg\//i.test(ua) ? "EDGE" : /Firefox\//i.test(ua) ? "FIREFOX" : /CriOS|Chrome\//i.test(ua) ? "CHROME" : /Safari\//i.test(ua) ? "SAFARI" : "BROWSER";
+  return { type, os, browser };
+}
 function Brand() {
   return <div className="brand">
     <div className="brand-mark"><span>C</span></div>
@@ -134,7 +143,10 @@ function ModeTile({ mode, onSelect, player }) {
 }
 
 function App() {
-  const [player, setPlayer] = useState(getSavedPlayer);
+  const [savedProfiles, setSavedProfiles] = useState(getSavedProfiles);
+  const [player, setPlayer] = useState(() => savedProfiles.profiles.find(p => p.id === savedProfiles.activeId)?.player || { ...DEFAULT_PLAYER });
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [device, setDevice] = useState({ type: "DETECTING", os: "", browser: "" });
   const [menuOpen, setMenuOpen] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
   const [courtOpen, setCourtOpen] = useState(false);
@@ -143,13 +155,23 @@ function App() {
   const [draftSkinTone, setDraftSkinTone] = useState(player.skinTone || "#805640");
   const [draftJerseyNumber, setDraftJerseyNumber] = useState(String(player.jerseyNumber || "23"));
 
+  useEffect(() => { setDevice(detectDevice()); }, []);
+  useEffect(() => { try { localStorage.setItem("courtside-profiles", JSON.stringify(savedProfiles)); } catch (error) { console.warn("Could not save Courtside profiles", error); } }, [savedProfiles]);
+
   const openCareer = () => { setDraftName(player.name === "ROOKIE" ? "" : player.name); setDraftPosition(player.position || "PG"); setDraftSkinTone(player.skinTone || "#805640"); setDraftJerseyNumber(String(player.jerseyNumber || "23")); setCareerOpen(true); setMenuOpen(false); };
   const savePlayer = (event) => {
     event.preventDefault();
     const next = { ...player, name: draftName.trim().toUpperCase().slice(0, 14) || "ROOKIE", position: draftPosition, skinTone: draftSkinTone, jerseyNumber: draftJerseyNumber, overall: player.overall || 68, coins: player.coins || 1200 };
     setPlayer(next);
-    try { localStorage.setItem("courtside-save", JSON.stringify({ player: next })); } catch (error) { console.warn("Could not save Courtside player", error); }
+    setSavedProfiles(current => ({ ...current, profiles: current.profiles.map(profile => profile.id === current.activeId ? { ...profile, label: next.name === "ROOKIE" ? profile.label : next.name, player: next } : profile) }));
     setCareerOpen(false);
+  };
+
+  const switchProfile = (profile) => { setSavedProfiles(current => ({ ...current, activeId: profile.id })); setPlayer(profile.player); setProfileOpen(false); setCareerOpen(false); };
+  const createProfile = () => {
+    const profile = { id: makeId(), label: "PLAYER " + (savedProfiles.profiles.length + 1), player: { ...DEFAULT_PLAYER } };
+    setSavedProfiles(current => ({ profiles: [...current.profiles, profile], activeId: profile.id }));
+    setPlayer(profile.player); setDraftName(""); setDraftPosition("PG"); setDraftSkinTone("#805640"); setDraftJerseyNumber("23"); setProfileOpen(false); setCareerOpen(true);
   };
 
   return courtOpen ? <TestCourt3D player={player} onExit={() => setCourtOpen(false)}/> : <div className="game-shell">
@@ -168,7 +190,7 @@ function App() {
       </nav>
       <div className="header-right">
         <div className="currency-display"><Coins size={15}/><b>{player.coins.toLocaleString()}</b><span>VC</span></div>
-        <div className="profile-chip"><div className="profile-monogram">{player.name.slice(0, 1).toUpperCase()}</div><span>{player.name}<small>{player.position} · {player.overall} OVR</small></span><ChevronDown size={13}/></div>
+        <button className="profile-chip profile-switch-trigger" onClick={() => setProfileOpen(true)} aria-label="Switch player profile"><div className="profile-monogram">{player.name.slice(0, 1).toUpperCase()}</div><span>{player.name}<small>{player.position} · {player.overall} OVR</small></span><ChevronDown size={13}/></div>
       </div>
     </header>
 
@@ -232,10 +254,19 @@ function App() {
       </section>
     </main>
 
+    {profileOpen && <div className="career-overlay profile-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setProfileOpen(false); }}>
+      <section className="career-modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profiles-title">
+        <div className="career-modal-top"><span>COURTSIDE · LOCAL PROFILES</span><button type="button" onClick={() => setProfileOpen(false)} aria-label="Close profiles"><X size={19}/></button></div>
+        <div className="career-modal-heading"><span className="section-eyebrow">SEPARATE PLAYER SAVES</span><h2 id="profiles-title">WHO'S<br/><em>PLAYING?</em></h2><p>Each profile keeps its own player, position, appearance and progress on this device.</p></div>
+        <div className="profile-list">{savedProfiles.profiles.map((profile, index) => <button key={profile.id} className={"profile-choice " + (profile.id === savedProfiles.activeId ? "selected" : "")} onClick={() => switchProfile(profile)}><span className="profile-choice-avatar">{profile.player.name.slice(0,1)}</span><span><b>{profile.player.name === "ROOKIE" ? profile.label : profile.player.name}</b><small>{profile.player.position} · {profile.player.overall} OVR · SAVE {String(index + 1).padStart(2,"0")}</small></span><i>{profile.id === savedProfiles.activeId ? "ACTIVE" : "SELECT"}</i></button>)}</div>
+        <button className="career-submit" type="button" onClick={createProfile}>ADD NEW PLAYER PROFILE <span>+</span></button>
+        <div className="career-modal-foot"><span>LOCAL DEVICE SAVES</span><span>{savedProfiles.profiles.length} PROFILE{savedProfiles.profiles.length === 1 ? "" : "S"}</span></div>
+      </section>
+    </div>}
     {careerOpen && <div className="career-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCareerOpen(false); }}>
       <section className="career-modal" role="dialog" aria-modal="true" aria-labelledby="career-title">
         <div className="career-modal-top"><span>COURTSIDE · MYCAREER</span><button type="button" onClick={() => setCareerOpen(false)} aria-label="Close player creator"><X size={19}/></button></div>
-        <div className="career-modal-heading"><span className="section-eyebrow">YOUR STORY STARTS HERE</span><h2 id="career-title">CREATE YOUR<br/><em>PLAYER.</em></h2><p>Choose your name and position. Your player profile will be saved on this device.</p></div>
+        <div className="career-modal-heading"><span className="section-eyebrow">YOUR STORY STARTS HERE</span><h2 id="career-title">CREATE YOUR<br/><em>PLAYER.</em></h2><p>Choose your name and position. Your player profile is saved separately from other profiles on this device.</p></div>
         <form className="career-form" onSubmit={savePlayer}>
           <label className="career-field"><span>PLAYER NAME</span><input value={draftName} onChange={(event) => setDraftName(event.target.value)} placeholder="ENTER NAME" maxLength={14} autoFocus /></label>
           <div className="career-field"><span>POSITION</span><div className="position-options">{["PG","SG","SF","PF","C"].map(position => <button type="button" key={position} className={draftPosition === position ? "position-option selected" : "position-option"} onClick={() => setDraftPosition(position)}>{position}</button>)}</div></div>
@@ -246,7 +277,7 @@ function App() {
           <div className="career-preview"><div className="career-preview-player"><PlayerModel compact skinTone={draftSkinTone} jerseyNumber={draftJerseyNumber}/></div><div><span>ROOKIE PROSPECT</span><b>{draftPosition} · 68 OVR</b><small>READY TO MAKE A NAME</small></div><strong>{draftJerseyNumber}</strong></div>
           <button className="career-submit" type="submit">CREATE PLAYER <span>↗</span></button>
         </form>
-        <div className="career-modal-foot"><span>PLAYER DATA SAVES ON THIS DEVICE</span><span>CS / MYCAREER 001</span></div>
+        <div className="career-modal-foot"><span>PROFILE {savedProfiles.profiles.findIndex(p => p.id === savedProfiles.activeId) + 1} · SAVED ON THIS DEVICE</span><span>CS / MYCAREER 001</span></div>
       </section>
     </div>}
     <footer className="game-footer"><Brand/><span>COURTSIDE BASKETBALL CLUB</span><span>© 2026 COURTSIDE</span><span className="asset-credit">3D BASE CHARACTER: VINISH.DEV · CC BY 4.0</span></footer>
