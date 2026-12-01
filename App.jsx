@@ -178,7 +178,7 @@ function App() {
               <p>{player.position} · PROSPECT</p>
               <div className="slot-rating"><b>{player.overall}</b><span>OVERALL</span></div>
             </div>
-            <div className="slot-lock"><Lock size={17}/><span>EDITING LOCKED</span></div>
+            <button className="slot-edit-button" onClick={openCareer}><UserRound size={14}/><span>EDIT PLAYER</span><b>↗</b></button>
           </div>
         </div>
         <div className="development-panel">
