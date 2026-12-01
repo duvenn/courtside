@@ -1199,3 +1199,37 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
 @media(prefers-reduced-motion:reduce) {
   .court3d-loading:after { animation:none; }
 }
+
+
+/* Touch users need a compact on-court move guide instead of keyboard-only help. */
+@media (pointer:coarse), (max-width:760px) {
+  .court3d-controls-legend {
+    display:flex;
+    top:210px;
+    bottom:auto;
+    left:9px;
+    right:9px;
+    width:auto;
+    max-width:none;
+    max-height:20vh;
+    overflow-y:auto;
+    transform:none;
+    flex-direction:column;
+    align-items:flex-start;
+    justify-content:flex-start;
+    gap:4px;
+    padding:7px 9px;
+    border-color:rgba(255,255,255,.1);
+    background:rgba(6,11,17,.78);
+  }
+  .court3d-controls-legend span {
+    width:100%;
+    gap:5px;
+    padding:2px 4px;
+    border:0;
+    font-size:7px;
+    letter-spacing:.07em;
+    white-space:normal;
+  }
+  .court3d-controls-legend b { font-size:7px; }
+}
