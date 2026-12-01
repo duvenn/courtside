@@ -393,9 +393,12 @@ export default function TestCourt3D({ player, onExit }) {
       const releaseHand=state.handSide>0?rightHandBone:leftHandBone;
       if(releaseHand&&rig){
         rig.updateWorldMatrix(true,true);
-        start.copy(releaseHand.getWorldPosition(new THREE.Vector3()));
-        start.addScaledVector(forward,.11);
-        start.y+=kind==="layup"?.04:.015;
+        const handPosition=releaseHand.getWorldPosition(new THREE.Vector3());
+        start.x=handPosition.x+forward.x*.11;
+        start.z=handPosition.z+forward.z*.11;
+        // Keep the hand-derived release point, but lift it above the neutral
+        // A-pose hand height into the jump-shot/layup gather window.
+        start.y=Math.max(start.y,handPosition.y+(kind==="layup"?.38:.34));
       }
       let target;
       let flightTime;
