@@ -41,9 +41,9 @@ function Brand() {
   </div>;
 }
 
-function ModeTile({ mode }) {
+function ModeTile({ mode, onSelect }) {
   const Icon = mode.icon;
-  return <article className="mode-tile" aria-disabled="true">
+  return <article className={"mode-tile " + (mode.art === "career" ? "mode-tile-active" : "")} aria-disabled={mode.art !== "career"} onClick={mode.art === "career" ? onSelect : undefined} onKeyDown={mode.art === "career" ? (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSelect(); } } : undefined} tabIndex={mode.art === "career" ? 0 : -1}>
     <div className={"mode-art art-" + mode.art}>
       <span className="mode-index">{mode.id}</span>
       <div className="mode-illustration">
@@ -52,19 +52,31 @@ function ModeTile({ mode }) {
         {mode.art === "season" && <><Trophy size={51}/><i/></>}
         {mode.art === "play" && <><i className="art-ball"/><i className="art-court"/></>}
       </div>
-      <span className="mode-lock"><Lock size={13}/> LOCKED</span>
+      <span className="mode-lock">{mode.art === "career" ? "OPEN" : <><Lock size={13}/> LOCKED</>}</span>
     </div>
     <div className="mode-info">
       <div><span>{mode.subtitle}</span><h3>{mode.name}</h3><p>{mode.detail}</p></div>
-      <div className="mode-lock-stamp"><Lock size={16}/></div>
+      <div className="mode-lock-stamp">{mode.art === "career" ? <span className="mode-open-arrow">↗</span> : <Lock size={16}/>}</div>
     </div>
-    <div className="mode-tile-foot"><span>UNAVAILABLE</span><span>COMING LATER</span></div>
+    <div className="mode-tile-foot"><span>{mode.art === "career" ? "START YOUR JOURNEY" : "UNAVAILABLE"}</span><span>{mode.art === "career" ? "PLAY NOW ↗" : "COMING LATER"}</span></div>
   </article>;
 }
 
 function App() {
-  const [player] = useState(getSavedPlayer);
+  const [player, setPlayer] = useState(getSavedPlayer);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [careerOpen, setCareerOpen] = useState(false);
+  const [draftName, setDraftName] = useState(player.name === "ROOKIE" ? "" : player.name);
+  const [draftPosition, setDraftPosition] = useState(player.position);
+
+  const openCareer = () => { setDraftName(player.name === "ROOKIE" ? "" : player.name); setDraftPosition(player.position || "PG"); setCareerOpen(true); setMenuOpen(false); };
+  const savePlayer = (event) => {
+    event.preventDefault();
+    const next = { ...player, name: draftName.trim().toUpperCase().slice(0, 14) || "ROOKIE", position: draftPosition, overall: player.overall || 68, coins: player.coins || 1200 };
+    setPlayer(next);
+    try { localStorage.setItem("courtside-save", JSON.stringify({ player: next })); } catch (error) { console.warn("Could not save Courtside player", error); }
+    setCareerOpen(false);
+  };
 
   return <div className="game-shell">
     <header className="game-header">
@@ -75,7 +87,7 @@ function App() {
       <nav className={"game-nav " + (menuOpen ? "nav-open" : "")}>
         {NAV.map((item, index) => {
           const Icon = item.icon;
-          return <button key={item.label} className={index === 0 ? "nav-link active" : "nav-link locked"} disabled={index !== 0}>
+          return <button key={item.label} className={index === 0 ? "nav-link active" : index === 1 ? "nav-link" : "nav-link locked"} disabled={index > 1} onClick={index === 1 ? openCareer : undefined}>
             <Icon size={15}/><span>{item.label}</span>{index !== 0 && <Lock size={11}/>}
           </button>;
         })}
@@ -120,7 +132,7 @@ function App() {
           <div><span className="section-eyebrow">CHOOSE YOUR EXPERIENCE</span><h2>GAME MODES <small> / 04</small></h2></div>
           <div className="locked-counter"><Lock size={13}/> ALL MODES LOCKED</div>
         </div>
-        <div className="mode-grid">{MODES.map(mode => <ModeTile key={mode.id} mode={mode}/>)}</div>
+        <div className="mode-grid">{MODES.map(mode => <ModeTile key={mode.id} mode={mode} onSelect={openCareer}/>)}</div>
       </section>
 
       <section className="bottom-panels">
@@ -145,6 +157,19 @@ function App() {
       </section>
     </main>
 
+    {careerOpen && <div className="career-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCareerOpen(false); }}>
+      <section className="career-modal" role="dialog" aria-modal="true" aria-labelledby="career-title">
+        <div className="career-modal-top"><span>COURTSIDE · MYCAREER</span><button type="button" onClick={() => setCareerOpen(false)} aria-label="Close player creator"><X size={19}/></button></div>
+        <div className="career-modal-heading"><span className="section-eyebrow">YOUR STORY STARTS HERE</span><h2 id="career-title">CREATE YOUR<br/><em>PLAYER.</em></h2><p>Set up your prospect. You can change your look and build as your career develops.</p></div>
+        <form className="career-form" onSubmit={savePlayer}>
+          <label className="career-field"><span>PLAYER NAME</span><input value={draftName} onChange={(event) => setDraftName(event.target.value)} placeholder="ENTER NAME" maxLength={14} autoFocus /></label>
+          <div className="career-field"><span>POSITION</span><div className="position-options">{["PG","SG","SF","PF","C"].map(position => <button type="button" key={position} className={draftPosition === position ? "position-option selected" : "position-option"} onClick={() => setDraftPosition(position)}>{position}</button>)}</div></div>
+          <div className="career-preview"><div className="career-preview-player"><PlayerModel compact/></div><div><span>ROOKIE PROSPECT</span><b>{draftPosition} · 68 OVR</b><small>READY TO MAKE A NAME</small></div><strong>23</strong></div>
+          <button className="career-submit" type="submit">CREATE PLAYER <span>↗</span></button>
+        </form>
+        <div className="career-modal-foot"><span>PLAYER DATA SAVES ON THIS DEVICE</span><span>CS / MYCAREER 001</span></div>
+      </section>
+    </div>}
     <footer className="game-footer"><Brand/><span>COURTSIDE BASKETBALL CLUB</span><span>© 2026 COURTSIDE</span><span className="asset-credit">3D BASE CHARACTER: VINISH.DEV · CC BY 4.0</span></footer>
   </div>;
 }
