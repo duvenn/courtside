@@ -123,19 +123,31 @@ function addFaceAndHair(root, hairColor, hairStyle) {
 }
 
 function recolorKit(root, options) {
+  // The new Vinish Basketball Player GLB already contains authored face, hair,
+  // jersey, socks and sneakers. Preserve its face texture and recolor by the
+  // source material names instead of tinting every blue-looking mesh.
+  const materialColors = {
+    skin_5: options.skinTone,
+    hair_black: options.hairColor,
+    kit_purple: options.jerseyColor,
+    kit_gold: options.trimColor,
+    jersey: options.jerseyColor,
+    shorts: options.shortsColor,
+    sneaker_white: options.shoeColor,
+    sole_white: options.soleColor,
+    sole_black: options.soleColor,
+    sock_white: options.sockColor,
+    band_white: options.trimColor,
+  };
   root.traverse((node) => {
     if (!node.isMesh || !node.material) return;
-    const list = Array.isArray(node.material) ? node.material : [node.material];
-    list.forEach((material) => {
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    materials.forEach((material) => {
       if (!material.color) return;
-      const name = (node.name + " " + material.name).toLowerCase();
-      const color = material.color;
-      if (/skin|body|arm|leg|head|face/.test(name)) color.set(options.skinTone);
-      else if (/jersey|shirt|uniform|top/.test(name)) color.set(options.jerseyColor);
-      else if (/short/.test(name)) color.set(options.shortsColor);
-      else if (/trim|stripe|waist|band/.test(name)) color.set(options.trimColor);
-      else if (color.b > color.r * 1.18 && color.b > color.g * 1.08) color.set(options.jerseyColor);
-      else if (color.r > 0.48 && color.g > 0.32 && color.b < 0.30 && Math.abs(color.r - color.g) < 0.34) color.set(options.trimColor);
+      const key = (material.name || node.name || "").toLowerCase();
+      const nextColor = materialColors[key];
+      if (nextColor) material.color.set(nextColor);
+      if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
       material.needsUpdate = true;
     });
   });
@@ -225,14 +237,17 @@ export function addPlayerAppearance(root, options = {}) {
     jerseyColor: options.jerseyColor || "#b92f32",
     shortsColor: options.shortsColor || "#171c22",
     trimColor: options.trimColor || "#f0e9dc",
+    shoeColor: options.shoeColor || "#f3f1eb",
+    soleColor: options.soleColor || "#24282d",
+    sockColor: options.sockColor || "#f4f0e8",
     showBall: options.showBall ?? false,
   };
   const athleteRig = !!(findBone(root, "Head") && findBone(root, "Hips"));
   if (athleteRig) {
     recolorKit(root, config);
-    addFaceAndHair(root, config.hairColor, config.hairStyle);
+    // The GLB includes a real textured face, hair mesh, socks and shoes.
+    // Do not stack primitive geometry over those authored parts.
     addJerseyNumbers(root, config.jerseyNumber);
-    addSocks(root, config.trimColor);
     if (!config.showBall) {
       root.traverse((node) => {
         if (/ball/i.test(node.name)) node.visible = false;
