@@ -344,7 +344,7 @@ export default function TestCourt3D({ player, onExit }) {
         const mats=Array.isArray(o.material)?o.material:[o.material];
         mats.filter(Boolean).forEach(m=>{m.roughness=Math.min(m.roughness??.72,.88);m.metalness=0;});
       });
-      addPlayerAppearance(rig, { skinTone: player.skinTone, jerseyNumber: player.jerseyNumber, hairColor: player.hairColor, hairStyle: player.hairStyle, showBall: false });
+      addPlayerAppearance(rig, { skinTone: player.skinTone, jerseyNumber: player.jerseyNumber, hairColor: player.hairColor, hairStyle: player.hairStyle, jerseyColor: player.jerseyColor, shortsColor: player.shortsColor, shoeColor: player.shoeColor, sockColor: player.sockColor, showBall: false });
       playerGroup.add(rig);
       clips=gltf.animations||[];
       rig.traverse(o=>{
