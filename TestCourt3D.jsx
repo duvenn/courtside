@@ -253,14 +253,14 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.05,8,16),new THREE.MeshStandardMaterial({color:player.skinTone||0x805640,roughness:.8}));
     fallback.position.y=1.05; fallback.castShadow=true; playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:0,attackDirection:-1,cameraYaw:0,inputYaw:0,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:0,attackDirection:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
     const initialHeight=initialPortrait?7.5:6;
     const initialLookAhead=initialPortrait?5.5:4.3;
-    camera.position.set(0,initialHeight,state.z+initialDistance);
-    camera.lookAt(0,1.2,state.z-initialLookAhead);
+    camera.position.set(0,initialHeight,state.z-initialDistance);
+    camera.lookAt(0,1.2,state.z+initialLookAhead);
     const loader=new GLTFLoader();
     loader.load(MODEL_URL,gltf=>{
       if(disposed)return;
@@ -402,9 +402,9 @@ export default function TestCourt3D({ player, onExit }) {
       // The 2K camera changes ends when the player crosses half court,
       // never simply because they walk backwards or change direction.
       // Court center is z=0; a small dead band prevents jitter on the line.
-      if(state.z < -0.18) state.attackDirection=1;
-      else if(state.z > 0.18) state.attackDirection=-1;
-      const targetYaw=state.attackDirection<0?0:Math.PI;
+      if(state.z < -0.18) state.attackDirection=-1;
+      else if(state.z > 0.18) state.attackDirection=1;
+      const targetYaw=state.attackDirection>0?Math.PI:0;
       const yawDelta=Math.atan2(Math.sin(targetYaw-state.cameraYaw),Math.cos(targetYaw-state.cameraYaw));
       state.cameraYaw+=yawDelta*(1-Math.exp(-7.2*dt));
       const cameraForward=new THREE.Vector3(-Math.sin(state.cameraYaw),0,-Math.cos(state.cameraYaw));
