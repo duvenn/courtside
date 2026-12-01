@@ -399,9 +399,11 @@ export default function TestCourt3D({ player, onExit }) {
       // 2K Low-style baseline camera: fixed court axis, tracks the ball-handler,
       // and auto-flips only when the player commits to attacking the opposite end.
       // Unlike an orbit camera, lateral movement never changes the camera angle.
-      if(Math.abs(targetZ)>1.15 && Math.abs(targetZ)>Math.abs(targetX)*.78){
-        state.attackDirection=targetZ<0?-1:1;
-      }
+      // The 2K camera changes ends when the player crosses half court,
+      // never simply because they walk backwards or change direction.
+      // Court center is z=0; a small dead band prevents jitter on the line.
+      if(state.z < -0.18) state.attackDirection=1;
+      else if(state.z > 0.18) state.attackDirection=-1;
       const targetYaw=state.attackDirection<0?0:Math.PI;
       const yawDelta=Math.atan2(Math.sin(targetYaw-state.cameraYaw),Math.cos(targetYaw-state.cameraYaw));
       state.cameraYaw+=yawDelta*(1-Math.exp(-7.2*dt));
