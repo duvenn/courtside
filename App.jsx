@@ -110,8 +110,8 @@ function App() {
           <h1>OWN<br/><em>THE</em> COURT<span>.</span></h1>
           <p>A new basketball world is taking shape. Build your player, assemble your squad, and make every possession count.</p>
           <div className="stage-status">
-            <div className="status-lock"><Lock size={17}/></div>
-            <div><b>THE LEAGUE IS UNDER CONSTRUCTION</b><span>GAME MODES ARE CURRENTLY LOCKED</span></div>
+            <div className="status-lock"><Activity size={17}/></div>
+            <div><b>MYCAREER IS READY</b><span>CREATE YOUR PLAYER AND GET STARTED</span></div>
           </div>
         </div>
         <div className="stage-art" aria-hidden="true">
@@ -130,7 +130,7 @@ function App() {
       <section className="mode-section">
         <div className="section-head">
           <div><span className="section-eyebrow">CHOOSE YOUR EXPERIENCE</span><h2>GAME MODES <small> / 04</small></h2></div>
-          <div className="locked-counter"><Lock size={13}/> ALL MODES LOCKED</div>
+          <div className="locked-counter"><Lock size={13}/> 1 MODE AVAILABLE</div>
         </div>
         <div className="mode-grid">{MODES.map(mode => <ModeTile key={mode.id} mode={mode} onSelect={openCareer}/>)}</div>
       </section>
@@ -160,7 +160,7 @@ function App() {
     {careerOpen && <div className="career-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setCareerOpen(false); }}>
       <section className="career-modal" role="dialog" aria-modal="true" aria-labelledby="career-title">
         <div className="career-modal-top"><span>COURTSIDE · MYCAREER</span><button type="button" onClick={() => setCareerOpen(false)} aria-label="Close player creator"><X size={19}/></button></div>
-        <div className="career-modal-heading"><span className="section-eyebrow">YOUR STORY STARTS HERE</span><h2 id="career-title">CREATE YOUR<br/><em>PLAYER.</em></h2><p>Set up your prospect. You can change your look and build as your career develops.</p></div>
+        <div className="career-modal-heading"><span className="section-eyebrow">YOUR STORY STARTS HERE</span><h2 id="career-title">CREATE YOUR<br/><em>PLAYER.</em></h2><p>Choose your name and position. Your player profile will be saved on this device.</p></div>
         <form className="career-form" onSubmit={savePlayer}>
           <label className="career-field"><span>PLAYER NAME</span><input value={draftName} onChange={(event) => setDraftName(event.target.value)} placeholder="ENTER NAME" maxLength={14} autoFocus /></label>
           <div className="career-field"><span>POSITION</span><div className="position-options">{["PG","SG","SF","PF","C"].map(position => <button type="button" key={position} className={draftPosition === position ? "position-option selected" : "position-option"} onClick={() => setDraftPosition(position)}>{position}</button>)}</div></div>
