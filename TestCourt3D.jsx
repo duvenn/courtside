@@ -56,58 +56,57 @@ function makeCourt(scene) {
     line(arcPts,paint,court);
     line([[-6.65,.03,side*13.35],[-6.65,.03,side*8.4]],paint,court);
     line([[6.65,.03,side*13.35],[6.65,.03,side*8.4]],paint,court);
-    // Full backboard assembly: glass, target box, support arms, regulation rim and a woven net.
+    // Use the authored basketball hoop model for the glass, steel rim, pole and base.
+    // Its origin is calibrated so the rim center sits at regulation 10 ft / our 3.05 m.
     const hoop = new THREE.Group();
     hoop.name = `COURTSIDE_HOOP_${side}`;
-    hoop.position.set(0,0,side*12.72);
+    hoop.position.set(0,0,side*13.58);
+    hoop.rotation.y = side === 1 ? Math.PI : 0;
     court.add(hoop);
-    const steel = new THREE.MeshStandardMaterial({color:0x343a40,metalness:.72,roughness:.34});
-    const glass = new THREE.MeshPhysicalMaterial({color:0xd9e8ed,transparent:true,opacity:.22,roughness:.16,metalness:.08,transmission:.12,side:THREE.DoubleSide});
-    const white = new THREE.MeshStandardMaterial({color:0xf2f1eb,roughness:.52});
-    const board = new THREE.Mesh(new THREE.BoxGeometry(1.83,1.06,.075),glass);
-    board.position.set(0,3.55,side*.4); board.castShadow=true; hoop.add(board);
-    const boardFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.85,1.08,.08)),new THREE.LineBasicMaterial({color:0xf4f3ef}));
-    boardFrame.position.copy(board.position); hoop.add(boardFrame);
-    const targetFrame = new THREE.Group();
-    const targetBars = [
-      [0,3.25+0.19,side*.353,.58,.018,.018],
-      [0,3.25-0.19,side*.353,.58,.018,.018],
-      [-.29,3.25,side*.353,.018,.38,.018],
-      [.29,3.25,side*.353,.018,.38,.018]
-    ];
-    targetBars.forEach(([x,y,z,w,h,d])=>{const bar=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),white);bar.position.set(x,y,z);targetFrame.add(bar);});
-    hoop.add(targetFrame);
-    const support = new THREE.Mesh(new THREE.BoxGeometry(.16,3.1,.16),steel);
-    support.position.set(0,1.55,side*.83); hoop.add(support);
-    const brace = (a,b,radius=.035) => {
-      const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
-      const beam=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,delta.length(),10),steel);
-      beam.position.copy(start).add(end).multiplyScalar(.5);
-      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
-      hoop.add(beam);
-    };
-    brace([-.42,3.02,side*.03],[-.42,3.42,side*.39]);
-    brace([.42,3.02,side*.03],[.42,3.42,side*.39]);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.23,.018,12,64),new THREE.MeshStandardMaterial({color:0xe64a36,metalness:.48,roughness:.28}));
-    rim.rotation.x=Math.PI/2; rim.position.set(0,3.05,0); rim.castShadow=true; hoop.add(rim);
-    const rimBraceMat = new THREE.MeshStandardMaterial({color:0x464b50,metalness:.72,roughness:.32});
-    const rimBrace = new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.42),rimBraceMat);
-    rimBrace.position.set(0,3.05,side*.22); hoop.add(rimBrace);
+    const hoopLoader = new GLTFLoader();
+    hoopLoader.load("/models/courtside-hoop.glb", (gltf) => {
+      const model = gltf.scene;
+      model.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = true;
+        node.receiveShadow = true;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        materials.filter(Boolean).forEach((material) => {
+          if ((material.name || "").toLowerCase() === "hoop_net") material.visible = false;
+          if ((material.name || "").toLowerCase() === "backboard") {
+            material.transparent = true;
+            material.opacity = .28;
+            material.side = THREE.DoubleSide;
+            material.roughness = .2;
+          }
+        });
+      });
+      hoop.add(model);
+    }, undefined, (error) => {
+      console.warn("Using procedural hoop fallback", error);
+      const steel = new THREE.MeshStandardMaterial({color:0x343a40,metalness:.72,roughness:.34});
+      const board = new THREE.Mesh(new THREE.BoxGeometry(1.83,1.06,.075),new THREE.MeshPhysicalMaterial({color:0xd9e8ed,transparent:true,opacity:.24,roughness:.16,side:THREE.DoubleSide}));
+      board.position.set(0,3.43,.55); hoop.add(board);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.23,.018,12,64),new THREE.MeshStandardMaterial({color:0xe64a36,metalness:.48,roughness:.28}));
+      rim.rotation.x=Math.PI/2; rim.position.set(0,3.05,.86); hoop.add(rim);
+      const pole = new THREE.Mesh(new THREE.BoxGeometry(.16,3.1,.16),steel);
+      pole.position.set(0,1.55,-.55); hoop.add(pole);
+    });
     const netGroup = new THREE.Group();
     netGroup.name = `NET_${side}`;
+    netGroup.position.z = .86;
     hoop.add(netGroup);
     const netMat = new THREE.MeshStandardMaterial({color:0xf4f1e9,roughness:.86,side:THREE.DoubleSide});
     const ringMat = new THREE.MeshStandardMaterial({color:0xd8d5cf,roughness:.9});
-    for(let n=0;n<16;n++){
-      const a=(n/16)*Math.PI*2;
+    for(let n=0;n<20;n++){
+      const a=(n/20)*Math.PI*2;
       const pts=[
-        new THREE.Vector3(Math.cos(a)*.218,3.035,Math.sin(a)*.218),
-        new THREE.Vector3(Math.cos(a)*.19,2.88,Math.sin(a)*.19),
-        new THREE.Vector3(Math.cos(a)*.15,2.69,Math.sin(a)*.15),
-        new THREE.Vector3(Math.cos(a)*.12,2.53,Math.sin(a)*.12)
+        new THREE.Vector3(Math.cos(a)*.218,3.035,0),
+        new THREE.Vector3(Math.cos(a)*.19,2.88,0),
+        new THREE.Vector3(Math.cos(a)*.15,2.69,0),
+        new THREE.Vector3(Math.cos(a)*.12,2.53,0)
       ];
-      const cord=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),18,.0035,5,false),netMat);
-      netGroup.add(cord);
+      netGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),18,.0035,5,false),netMat));
     }
     [[3.0,.214],[2.85,.185],[2.68,.15],[2.53,.12]].forEach(([y,r])=>{
       const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.003,5,48),ringMat);
