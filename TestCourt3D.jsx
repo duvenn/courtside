@@ -1035,7 +1035,7 @@ export default function TestCourt3D({ player, onExit }) {
       renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});
       if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement);
     };
-  },[player.skinTone,player.jerseyNumber,player.hairColor,player.hairStyle]);
+  },[player.skinTone,player.jerseyNumber,player.hairColor,player.hairStyle,player.jerseyColor,player.shortsColor,player.shoeColor,player.sockColor]);
 
   const press=(key)=>{const g=gameRef.current;if(!g)return;g.state.moveX=key==="left"?-1:key==="right"?1:0;g.state.moveZ=key==="up"?-1:key==="down"?1:0;};
   const moveJoystick=(e)=>{
