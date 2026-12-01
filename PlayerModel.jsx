@@ -41,6 +41,11 @@ function buildPlayer(scene) {
   const dark = new THREE.MeshStandardMaterial({ color: 0x171413, roughness: .95 });
   const ballMat = new THREE.MeshStandardMaterial({ color: 0xb96a32, roughness: .85 });
   const ballLine = new THREE.MeshStandardMaterial({ color: 0x34251b, roughness: 1 });
+  const eyeWhite = new THREE.MeshStandardMaterial({ color: 0xf0e7dc, roughness: .55 });
+  const iris = new THREE.MeshStandardMaterial({ color: 0x38251d, roughness: .45 });
+  const mouth = new THREE.MeshStandardMaterial({ color: 0x4b2923, roughness: .8 });
+  const accent = new THREE.MeshStandardMaterial({ color: 0xe8d7c7, roughness: .65 });
+  const shoeAccent = new THREE.MeshStandardMaterial({ color: 0xb83230, roughness: .55 });
 
   // One continuous torso silhouette: broad shoulders tapering into the waist.
   const torso = new THREE.Mesh(
@@ -67,6 +72,15 @@ function buildPlayer(scene) {
   }
   // Simple facial planes so the head reads as a model, not a blank sphere.
   ellipsoid(root, skinShade, [0, 3.73, .235], [.045, .055, .025]);
+  // Eyes, brows, nose bridge and mouth give the face readable structure at close range.
+  for (const side of [-1, 1]) {
+    ellipsoid(root, eyeWhite, [side * .105, 3.875, .216], [.064, .032, .025]);
+    ellipsoid(root, iris, [side * .105, 3.875, .239], [.022, .024, .012]);
+    ellipsoid(root, dark, [side * .105, 3.925, .214], [.078, .018, .025]);
+  }
+  ellipsoid(root, skinShade, [0, 3.83, .246], [.035, .085, .035]);
+  ellipsoid(root, mouth, [0, 3.70, .232], [.075, .012, .018]);
+  ellipsoid(root, accent, [0, 3.675, .23], [.052, .009, .012]);
 
   // Arms are built as connected upper-arm / forearm segments with overlapping joints.
   for (const side of [-1, 1]) {
@@ -78,6 +92,21 @@ function buildPlayer(scene) {
     limb(root, skin, shoulder, elbow, .17, .82);
     limb(root, skin, elbow, wrist, .135, .78);
     ellipsoid(root, skin, hand, [.12, .16, .09]);
+    // Individual fingers fan naturally from the palm.
+    for (let finger = 0; finger < 4; finger++) {
+      const spread = (finger - 1.5) * .047;
+      limb(root, skin, [hand[0] + spread, hand[1] - .035, hand[2] + .015],
+        [hand[0] + spread * 1.18, hand[1] - .13 + Math.abs(finger - 1.5) * .018, hand[2] + .025],
+        .025, .72);
+    }
+    limb(root, skin, [hand[0] + side * .07, hand[1] + .015, hand[2]],
+      [hand[0] + side * .12, hand[1] - .055, hand[2] + .035], .032, .78);
+    if (side === 1) {
+      const wristband = new THREE.Mesh(new THREE.CylinderGeometry(.139, .139, .095, 24), shoeAccent);
+      wristband.position.set(side * .79, 2.13, .10);
+      wristband.rotation.z = -.20;
+      root.add(wristband);
+    }
     // Armhole binding sits on top of the shoulder, integrated with the jersey.
     const band = new THREE.Mesh(new THREE.TorusGeometry(.17, .025, 8, 24), trim);
     band.position.set(side * .43, 3.12, 0);
@@ -101,6 +130,9 @@ function buildPlayer(scene) {
     shortLeg.position.set(side * .235, 1.68, 0);
     shortLeg.castShadow = true;
     root.add(shortLeg);
+    const shortStripe = new THREE.Mesh(new THREE.BoxGeometry(.035, .48, .012), shoeAccent);
+    shortStripe.position.set(side * .40, 1.68, .188);
+    root.add(shortStripe);
     limb(root, skin, knee, ankle, .135, .88);
     ellipsoid(root, skin, [side * .255, 1.30, .015], [.16, .25, .15]);
     const sock = new THREE.Mesh(new THREE.CylinderGeometry(.125, .13, .23, 20), trim);
@@ -110,6 +142,14 @@ function buildPlayer(scene) {
     sneaker.position.set(side * .285, .205, .10);
     sneaker.castShadow = true;
     root.add(sneaker);
+    const toeCap = new THREE.Mesh(new THREE.BoxGeometry(.25, .055, .16), shoeAccent);
+    toeCap.position.set(side * .285, .285, .285);
+    root.add(toeCap);
+    for (let lace = 0; lace < 3; lace++) {
+      const laceBar = new THREE.Mesh(new THREE.BoxGeometry(.15, .012, .025), accent);
+      laceBar.position.set(side * .285, .295 + lace * .022, .13 - lace * .045);
+      root.add(laceBar);
+    }
     const sole = new THREE.Mesh(new THREE.BoxGeometry(.33, .045, .54), dark);
     sole.position.set(side * .285, .115, .10);
     root.add(sole);
@@ -122,6 +162,8 @@ function buildPlayer(scene) {
   root.add(ball);
   const seamA = new THREE.Mesh(new THREE.TorusGeometry(.267, .009, 6, 48), ballLine);
   seamA.position.copy(ball.position); seamA.rotation.y = Math.PI / 2; root.add(seamA);
+  const seamC = new THREE.Mesh(new THREE.TorusGeometry(.267, .009, 6, 48), ballLine);
+  seamC.position.copy(ball.position); seamC.rotation.x = Math.PI / 2; root.add(seamC);
   const seamB = new THREE.Mesh(new THREE.TorusGeometry(.267, .009, 6, 48), ballLine);
   seamB.position.copy(ball.position); root.add(seamB);
 
