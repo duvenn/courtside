@@ -225,7 +225,7 @@ export default function TestCourt3D({ player, onExit }) {
     window.addEventListener("keydown",keyDown);
     window.addEventListener("keyup",keyUp);
 
-    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?62:48;camera.updateProjectionMatrix();};
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
 
     const animate=()=>{
@@ -298,9 +298,11 @@ export default function TestCourt3D({ player, onExit }) {
       // basket, rather than rotating with every turn or lateral movement.
       if(Math.abs(state.vz)>1.05) state.cameraEnd=state.vz<0?1:-1;
       const cameraSide=state.cameraEnd;
-      const desiredCamera=new THREE.Vector3(cameraSide*17.5,13.5,state.z+cameraSide*2.8);
-      const look=new THREE.Vector3(0,0,state.z-cameraSide*1.8);
-      camera.position.lerp(desiredCamera,1-Math.exp(-2.5*dt));
+      // Keep the basket-to-basket axis in front of the player. The camera sits
+      // behind the attacking direction, not out on the sideline.
+      const desiredCamera=new THREE.Vector3(state.x*.28,10.5,state.z+cameraSide*11.5);
+      const look=new THREE.Vector3(state.x*.12,0.8,state.z-cameraSide*8.5);
+      camera.position.lerp(desiredCamera,1-Math.exp(-2.8*dt));
       camera.lookAt(look);
       renderer.render(scene,camera);
       raf=requestAnimationFrame(animate);
