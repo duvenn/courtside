@@ -185,6 +185,7 @@ function App() {
             <div className="status-lock"><Activity size={17}/></div>
             <div><b>MYCAREER IS READY</b><span>CREATE YOUR PLAYER AND GET STARTED</span></div>
           </div>
+          <button className="open-test-court" onClick={() => setCourtOpen(true)}>ENTER TEST COURT <span>↗</span></button>
         </div>
         <div className="stage-art" aria-hidden="true">
           <div className="arena-light light-one"/>
@@ -247,7 +248,7 @@ function App() {
       </section>
     </div>}
     <footer className="game-footer"><Brand/><span>COURTSIDE BASKETBALL CLUB</span><span>© 2026 COURTSIDE</span><span className="asset-credit">3D BASE CHARACTER: VINISH.DEV · CC BY 4.0</span></footer>
-  </div>;
+  </div> : null;
 }
 
 export default App;
