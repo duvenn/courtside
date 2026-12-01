@@ -813,28 +813,71 @@ export default function TestCourt3D({ player, onExit }) {
     const knob=e.currentTarget.querySelector(".court3d-stick-knob");
     if(knob)knob.style.transform="translate(0,0)";
   };
-  const actionKey=(key)=>{
+  const actionDown=(key)=>{
     window.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));
+  };
+  const actionUp=(key)=>{
     window.dispatchEvent(new KeyboardEvent("keyup",{key,bubbles:true}));
   };
+  const actionKey=(key)=>{
+    actionDown(key);
+    actionUp(key);
+  };
+  const moveHandleStick=(e)=>{
+    const g=gameRef.current;if(!g)return;
+    const rect=e.currentTarget.getBoundingClientRect();
+    const dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
+    const radius=rect.width*.32,dist=Math.hypot(dx,dy),scale=dist>radius?radius/dist:1;
+    g.state.handleX=(dx*scale)/radius;
+    g.state.handleY=(dy*scale)/radius;
+    const knob=e.currentTarget.querySelector(".court3d-handle-knob");
+    if(knob)knob.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;
+  };
+  const releaseHandleStick=(e)=>{
+    const g=gameRef.current;
+    if(g){
+      const x=g.state.handleX||0,y=g.state.handleY||0;
+      if(Math.hypot(x,y)>.34){
+        const move=Math.abs(x)>Math.abs(y)?(x>0?"c":"z"):(y>0?"x":"v");
+        actionKey(move);
+      }
+      g.state.handleX=0;g.state.handleY=0;
+    }
+    const knob=e.currentTarget.querySelector(".court3d-handle-knob");
+    if(knob)knob.style.transform="translate(0,0)";
+  };
+  const startHoldAction=(e,key)=>{
+    e.currentTarget.setPointerCapture(e.pointerId);
+    actionDown(key);
+  };
+  const endHoldAction=(key)=>actionUp(key);
   return <div className="court3d-screen" data-input-mode={inputMode}>
     <div className="court3d-topbar"><div className="court3d-brand"><b>COURTSIDE</b><span>LAB / 3D PLAYER TEST</span></div><button onClick={onExit}>← EXIT COURT</button></div>
-    <div className="court3d-hud"><div><span>MYCAREER TEST</span><b>{player.name}</b><small>{player.position} · {player.overall} OVR · #{player.jerseyNumber}</small></div><div className="court3d-readout"><b>{status}</b><span>{action}</span></div><button className="court3d-help-toggle" onClick={()=>setHelp(v=>!v)}>CONTROLS {help?"−":"+"}</button></div>
+    <div className="court3d-hud">
+      <div className="court3d-player-info"><span>MYCAREER · PRACTICE</span><b>{player.name}</b><small>{player.position} · {player.overall} OVR · #{player.jerseyNumber}</small></div>
+      <div className="court3d-score-card"><small>BUCKETS</small><strong>{score.toString().padStart(2,"0")}</strong></div>
+      <div className="court3d-readout"><b>{status}</b><span>{action}</span></div>
+      <button className="court3d-help-toggle" onClick={()=>setHelp(v=>!v)}>CONTROLS {help?"−":"+"}</button>
+    </div>
+    <div className="court3d-shot-meter" data-result={shotResult}><div className="court3d-shot-meter-head"><span>RELEASE TIMING</span><b>{shotResult||"HOLD · RELEASE"}</b></div><div className="court3d-shot-meter-track"><i style={{width:`${Math.round(shotMeter*100)}%`}}/><span/></div></div>
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
-    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>SPACE</b> DRIBBLE</span><span><b>J</b> CROSSOVER</span><span><b>E</b> SHOOT</span><span><b>F</b> LAYUP</span><span><b>Q</b> PASS</span></div>}
+    {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>C / Z</b> HESI · CROSS</span><span><b>X</b> STEPBACK · XX SNATCH</span><span><b>V</b> SPIN</span><span><b>HOLD E</b> RELEASE TO SHOOT</span><span><b>F</b> FINISH · Q PASS</span></div>}
     <div className="court3d-mobile">
       <div className="court3d-joystick" onPointerDown={e=>{const g=gameRef.current;if(g)g.state.inputYaw=g.state.cameraYaw;e.currentTarget.setPointerCapture(e.pointerId);moveJoystick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveJoystick(e);}} onPointerUp={releaseJoystick} onPointerCancel={releaseJoystick}>
-        <span className="court3d-stick-knob"/>
-        <small>MOVE</small>
+        <span className="court3d-stick-knob"/><small>MOVE</small>
       </div>
-      <div className="court3d-mobile-actions">
-        <button className="court3d-action-sprint" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);const g=gameRef.current;if(g)g.state.sprint=true;}} onPointerUp={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}} onPointerCancel={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}}>SPRINT</button>
-        <button onClick={()=>actionKey(" ")}>DRIBBLE</button>
-        <button onClick={()=>actionKey("j")}>CROSS</button>
-        <button className="court3d-action-shoot" onClick={()=>actionKey("e")}>SHOOT</button>
-        <button onClick={()=>actionKey("f")}>LAYUP</button>
-        <button onClick={()=>actionKey("q")}>PASS</button>
+      <div className="court3d-right-controls">
+        <div className="court3d-handle-stick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveHandleStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveHandleStick(e);}} onPointerUp={releaseHandleStick} onPointerCancel={releaseHandleStick}>
+          <span className="court3d-handle-knob"/><small>HANDLE</small>
+        </div>
+        <div className="court3d-mobile-actions">
+          <button className="court3d-action-sprint" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);const g=gameRef.current;if(g)g.state.sprint=true;}} onPointerUp={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}} onPointerCancel={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}}>SPRINT</button>
+          <button className="court3d-action-shoot" onPointerDown={e=>startHoldAction(e,"e")} onPointerUp={()=>endHoldAction("e")} onPointerCancel={()=>endHoldAction("e")}>SHOOT</button>
+          <button onPointerDown={e=>startHoldAction(e,"f")} onPointerUp={()=>endHoldAction("f")} onPointerCancel={()=>endHoldAction("f")}>FINISH</button>
+          <button onClick={()=>actionKey("q")}>PASS</button>
+          <button onClick={()=>actionKey(" ")}>SIZE-UP</button>
+        </div>
       </div>
     </div>
     <div className="court3d-footnote"><span className="court3d-live-dot"/> PRACTICE FACILITY <i/> CAMERA FOLLOW <i/> TOUCH CONTROLS ACTIVE</div>
