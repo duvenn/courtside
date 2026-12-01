@@ -130,7 +130,7 @@ function createCourtsideIdle(player) {
   };
 }
 
-export default function PlayerModel({ compact = false, skinTone = "#805640", jerseyNumber = "23" }) {
+export default function PlayerModel({ compact = false, skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", hairStyle = "short-curls" }) {
   const host = useRef(null);
 
   useEffect(() => {
@@ -232,7 +232,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
             });
           }
         });
-        addPlayerAppearance(player, { skinTone, jerseyNumber, showBall: true });
+        addPlayerAppearance(player, { skinTone, jerseyNumber, hairColor, hairStyle, showBall: true });
         scene.add(player);
         // Courtside-authored procedural idle. This is our own animation layer, not a premade clip.
         animateRig = createCourtsideIdle(player);
@@ -273,7 +273,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         }
       });
     };
-  }, [compact, skinTone, jerseyNumber]);
+  }, [compact, skinTone, jerseyNumber, hairColor, hairStyle]);
 
   return <div className={compact ? "player-model player-model-compact" : "player-model"} ref={host} aria-label="Basketball player preview" />;
 }
