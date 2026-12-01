@@ -304,7 +304,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:true,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -723,8 +723,8 @@ export default function TestCourt3D({ player, onExit }) {
         if(state.shotTime>(state.shotKind==="pass"?1.65:3.2)){
           state.shot=false;
           state.ballOwned=true;
-          state.dribble=true;
-          state.dribbleMode=true;
+          state.dribble=false;
+          state.dribbleMode=false;
           state.ballVelocity.set(0,0,0);
           state.pose="idle";
           state.moveType="";
