@@ -220,7 +220,7 @@ function App() {
           <div className="arena-rafters"/>
           <div className="arena-crowd"/>
           <div className="court-floor"><i/><i/><i/><b/></div>
-          <div className="hero-player"><PlayerModel skinTone={player.skinTone} jerseyNumber={player.jerseyNumber}/></div>
+          <div className="hero-player"><PlayerModel skinTone={player.skinTone} jerseyNumber={player.jerseyNumber} hairColor={player.hairColor} hairStyle={player.hairStyle}/></div>
           <div className="stage-player-tag"><b>23</b><span>THE NEXT<br/>CLASS</span></div>
           <div className="stage-number">01</div>
         </div>
@@ -239,7 +239,7 @@ function App() {
         <div className="player-slot-panel">
           <div className="panel-topline"><span>PLAYER PROFILE</span><span>SLOT 01 <i/></span></div>
           <div className="player-slot-content">
-            <div className="slot-portrait"><PlayerModel compact skinTone={player.skinTone} jerseyNumber={player.jerseyNumber}/><b>{player.position}</b></div>
+            <div className="slot-portrait"><PlayerModel compact skinTone={player.skinTone} jerseyNumber={player.jerseyNumber} hairColor={player.hairColor} hairStyle={player.hairStyle}/><b>{player.position}</b></div>
             <div className="slot-details">
               <span className="slot-label">CURRENT PLAYER</span>
               <h3>{player.name}</h3>
