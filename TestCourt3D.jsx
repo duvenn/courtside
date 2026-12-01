@@ -306,7 +306,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,gatherApproachSpeed:0,gatherStridePhase:0,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,adrenaline:100,stamina:100,score:0,netPulse:0,netKickX:0,netKickZ:0,netContact:false,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,gatherApproachSpeed:0,gatherStridePhase:0,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,cutTimer:0,cutSign:0,adrenaline:100,stamina:100,score:0,netPulse:0,netKickX:0,netKickZ:0,netContact:false,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -696,12 +696,17 @@ export default function TestCourt3D({ player, onExit }) {
       if(moving&&!state.isChargingShot){
         const targetHeading=Math.atan2(state.vx,-state.vz);
         const turnDelta=Math.atan2(Math.sin(targetHeading-state.heading),Math.cos(targetHeading-state.heading));
+        if(Math.abs(turnDelta)>.72&&Math.hypot(state.vx,state.vz)>1.6&&state.cutTimer<.04){
+          state.cutTimer=.24;
+          state.cutSign=Math.sign(turnDelta);
+        }
         state.heading+=turnDelta*(1-Math.exp(-9.5*dt));
         const nextStatus=sprint?"SPRINTING":"MOVING";
         if(nextStatus!==lastStatus){lastStatus=nextStatus;setStatus(nextStatus);}
       }
       else if(!state.shot&&lastStatus!=="READY"){lastStatus="READY";setStatus("READY");}
 
+      if(state.cutTimer>0)state.cutTimer=Math.max(0,state.cutTimer-dt);
       if(state.moveTimer>0){
         state.moveTimer=Math.max(0,state.moveTimer-dt);
         if(state.moveTimer===0&&state.crossTimer<=0&&state.spinTimer<=0){
@@ -775,6 +780,8 @@ export default function TestCourt3D({ player, onExit }) {
         state.poseTime+=dt;
         const dribbleLift=Math.sin(dribbleCycle*Math.PI);
         const moveBlend=state.moveTimer>0?Math.min(1,state.moveTimer/.18):0;
+        const cutProgress=state.cutTimer>0?1-state.cutTimer/.24:0;
+        const cutBlend=Math.sin(cutProgress*Math.PI);
         bones.forEach(({bone,name})=>{
           const previous=bone.userData.courtsideOffset||[0,0,0];
           let ox=0,oy=0,oz=0;
@@ -816,23 +823,27 @@ export default function TestCourt3D({ player, onExit }) {
             if(state.pose==="dribble"||state.pose==="hesi"||state.pose==="gather")ox=.10;
             if(state.pose==="stepback"||state.pose==="snatchback")ox=-.11;
             if(moving)oz=Math.sin(t*(sprint?12:8.5))*.025;
+            oz+=state.cutSign*.10*cutBlend;
           }
           if(/upperleg|thigh/.test(name)){
             if(state.pose==="dribble"||state.pose==="hesi")ox=.08+(isLeft?1:-1)*Math.sin(dribblePhase)*.045;
             if(state.pose==="cross"||state.pose==="behind-back")ox=.15;
             if(state.pose==="stepback"||state.pose==="snatchback")ox=-.17;
             if(state.pose==="spin")oz=(isLeft?1:-1)*.11;
+            if(cutBlend>0&&(isLeft===(state.cutSign>0)))ox+=.24*cutBlend;
             if(state.jumpTimer>0)ox=-.22;
           }
           if(/lowerleg|calf/.test(name)){
             if(state.pose==="dribble"||state.pose==="hesi")ox=.12+(1-dribbleLift)*.16;
             if(state.pose==="cross"||state.pose==="behind-back")ox=.20;
             if(state.pose==="stepback"||state.pose==="snatchback")ox=.24;
+            if(cutBlend>0&&(isLeft===(state.cutSign>0)))ox-=.34*cutBlend;
             if(state.jumpTimer>0)ox=.32;
           }
           if(/foot/.test(name)){
             if(state.pose==="dribble")ox=-.04;
             if(state.pose==="spin")oz=(isLeft?1:-1)*.16;
+            if(cutBlend>0&&(isLeft===(state.cutSign>0)))oz-=state.cutSign*.18*cutBlend;
             if(state.jumpTimer>0)ox=-.18;
           }
           if(/head|neck/.test(name)&&moving)oy=Math.sin(t*2.1)*.035;
