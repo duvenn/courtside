@@ -30,7 +30,7 @@ function getSavedPlayer() {
       coins: saved.player?.coins || 1200
     };
   } catch {
-    return { name: "ROOKIE", position: "PG", overall: 68, coins: 1200 };
+    return { name: "ROOKIE", position: "PG", skinTone: "#805640", jerseyNumber: "23", overall: 68, coins: 1200 };
   }
 }
 
@@ -47,7 +47,7 @@ function ModeTile({ mode, onSelect }) {
     <div className={"mode-art art-" + mode.art}>
       <span className="mode-index">{mode.id}</span>
       <div className="mode-illustration">
-        {mode.art === "career" && <PlayerModel compact/>}
+        {mode.art === "career" && <PlayerModel compact skinTone={player.skinTone} jerseyNumber={player.jerseyNumber}/>}
         {mode.art === "team" && <><i/><i/><i/><i/><i/></>}
         {mode.art === "season" && <><Trophy size={51}/><i/></>}
         {mode.art === "play" && <><i className="art-ball"/><i className="art-court"/></>}
@@ -67,12 +67,12 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [careerOpen, setCareerOpen] = useState(false);
   const [draftName, setDraftName] = useState(player.name === "ROOKIE" ? "" : player.name);
-  const [draftPosition, setDraftPosition] = useState(player.position);
+  const [draftPosition, setDraftPosition] = useState(player.position);\n  const [draftSkinTone, setDraftSkinTone] = useState(player.skinTone || "#805640");\n  const [draftJerseyNumber, setDraftJerseyNumber] = useState(String(player.jerseyNumber || "23"));
 
-  const openCareer = () => { setDraftName(player.name === "ROOKIE" ? "" : player.name); setDraftPosition(player.position || "PG"); setCareerOpen(true); setMenuOpen(false); };
+  const openCareer = () => { setDraftName(player.name === "ROOKIE" ? "" : player.name); setDraftPosition(player.position || "PG"); setDraftSkinTone(player.skinTone || "#805640"); setDraftJerseyNumber(String(player.jerseyNumber || "23")); setCareerOpen(true); setMenuOpen(false); };
   const savePlayer = (event) => {
     event.preventDefault();
-    const next = { ...player, name: draftName.trim().toUpperCase().slice(0, 14) || "ROOKIE", position: draftPosition, overall: player.overall || 68, coins: player.coins || 1200 };
+    const next = { ...player, name: draftName.trim().toUpperCase().slice(0, 14) || "ROOKIE", position: draftPosition, skinTone: draftSkinTone, jerseyNumber: draftJerseyNumber, overall: player.overall || 68, coins: player.coins || 1200 };
     setPlayer(next);
     try { localStorage.setItem("courtside-save", JSON.stringify({ player: next })); } catch (error) { console.warn("Could not save Courtside player", error); }
     setCareerOpen(false);
@@ -120,7 +120,7 @@ function App() {
           <div className="arena-rafters"/>
           <div className="arena-crowd"/>
           <div className="court-floor"><i/><i/><i/><b/></div>
-          <div className="hero-player"><PlayerModel/></div>
+          <div className="hero-player"><PlayerModel skinTone={player.skinTone} jerseyNumber={player.jerseyNumber}/></div>
           <div className="stage-player-tag"><b>23</b><span>THE NEXT<br/>CLASS</span></div>
           <div className="stage-number">01</div>
         </div>
@@ -139,7 +139,7 @@ function App() {
         <div className="player-slot-panel">
           <div className="panel-topline"><span>PLAYER PROFILE</span><span>SLOT 01 <i/></span></div>
           <div className="player-slot-content">
-            <div className="slot-portrait"><PlayerModel compact/><b>{player.position}</b></div>
+            <div className="slot-portrait"><PlayerModel compact skinTone={player.skinTone} jerseyNumber={player.jerseyNumber}/><b>{player.position}</b></div>
             <div className="slot-details">
               <span className="slot-label">CURRENT PLAYER</span>
               <h3>{player.name}</h3>
@@ -164,7 +164,11 @@ function App() {
         <form className="career-form" onSubmit={savePlayer}>
           <label className="career-field"><span>PLAYER NAME</span><input value={draftName} onChange={(event) => setDraftName(event.target.value)} placeholder="ENTER NAME" maxLength={14} autoFocus /></label>
           <div className="career-field"><span>POSITION</span><div className="position-options">{["PG","SG","SF","PF","C"].map(position => <button type="button" key={position} className={draftPosition === position ? "position-option selected" : "position-option"} onClick={() => setDraftPosition(position)}>{position}</button>)}</div></div>
-          <div className="career-preview"><div className="career-preview-player"><PlayerModel compact/></div><div><span>ROOKIE PROSPECT</span><b>{draftPosition} · 68 OVR</b><small>READY TO MAKE A NAME</small></div><strong>23</strong></div>
+          <div className="career-appearance">
+            <label className="career-field"><span>JERSEY NUMBER</span><input className="number-input" inputMode="numeric" type="number" min="0" max="99" value={draftJerseyNumber} onChange={(event) => setDraftJerseyNumber(String(Math.max(0, Math.min(99, Number(event.target.value) || 0))))}/></label>
+            <div className="career-field"><span>SKIN TONE</span><div className="skin-tone-options">{[{value:"#f0c8a5",label:"Light"},{value:"#c98d68",label:"Tan"},{value:"#805640",label:"Brown"},{value:"#593824",label:"Deep"}].map(tone => <button type="button" key={tone.value} aria-label={tone.label} title={tone.label} className={draftSkinTone === tone.value ? "skin-tone-option selected" : "skin-tone-option"} style={{backgroundColor:tone.value}} onClick={() => setDraftSkinTone(tone.value)}/>)}</div></div>
+          </div>
+          <div className="career-preview"><div className="career-preview-player"><PlayerModel compact skinTone={draftSkinTone} jerseyNumber={draftJerseyNumber}/></div><div><span>ROOKIE PROSPECT</span><b>{draftPosition} · 68 OVR</b><small>READY TO MAKE A NAME</small></div><strong>{draftJerseyNumber}</strong></div>
           <button className="career-submit" type="submit">CREATE PLAYER <span>↗</span></button>
         </form>
         <div className="career-modal-foot"><span>PLAYER DATA SAVES ON THIS DEVICE</span><span>CS / MYCAREER 001</span></div>
