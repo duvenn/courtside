@@ -239,7 +239,7 @@ function makeBall() {
     const t=new THREE.Mesh(new THREE.TorusGeometry(.122,.003,6,48),seam);
     t.rotation.y=rot; group.add(t);
   });
-  const t=new THREE.Mesh(new THREE.TorusGeometry(.242,.006,6,48),seam);
+  const t=new THREE.Mesh(new THREE.TorusGeometry(.122,.003,6,48),seam);
   t.rotation.x=Math.PI/2; group.add(t);
   return group;
 }
@@ -251,6 +251,9 @@ export default function TestCourt3D({ player, onExit }) {
   const [action,setAction]=useState("IDLE");
   const [help,setHelp]=useState(true);
   const [renderError,setRenderError]=useState("");
+  const [shotMeter,setShotMeter]=useState(0);
+  const [score,setScore]=useState(0);
+  const [shotResult,setShotResult]=useState("");
   const [inputMode,setInputMode]=useState(()=>((navigator.maxTouchPoints>0 && window.matchMedia?.("(pointer: coarse)").matches) ? "touch" : "keyboard"));
 
   useEffect(()=>{
