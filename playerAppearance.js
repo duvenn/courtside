@@ -198,12 +198,14 @@ function addBoneAlignedSocks(root, sockColor) {
 
     const bounds = getBoneBounds(root, lowerLeg);
     const ankle = lowerLeg.worldToLocal(foot.getWorldPosition(new THREE.Vector3()));
-    const kneeDirection = bounds.min.clone().add(bounds.max).multiplyScalar(0.5).sub(ankle);
+    // The lower-leg bone origin is its knee pivot. Use the actual foot-bone
+    // offset to determine the full calf direction and length.
+    const kneeDirection = ankle.clone().negate();
     const segmentLength = kneeDirection.length();
     if (!Number.isFinite(segmentLength) || segmentLength < 0.04) return;
     kneeDirection.normalize();
 
-    const sockLength = Math.min(0.19, Math.max(0.12, segmentLength * 0.62));
+    const sockLength = Math.min(0.20, Math.max(0.14, segmentLength * 0.58));
     const radius = THREE.MathUtils.clamp((bounds.max.x - bounds.min.x) * 0.48, 0.032, 0.052);
     const center = ankle.clone().addScaledVector(kneeDirection, sockLength * 0.56);
     const sock = new THREE.Mesh(
