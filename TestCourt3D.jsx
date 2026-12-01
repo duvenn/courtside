@@ -358,32 +358,121 @@ export default function TestCourt3D({ player, onExit }) {
     },undefined,err=>console.warn("Player model failed to load in test court",err));
 
     const down=new Set();
-    const launchBall=(kind)=>{
+    let lastChargePaint=0;
+    const beginShot=(kind="shoot")=>{
+      if(!state.ballOwned||state.shot||state.isChargingShot)return;
+      state.isChargingShot=true;
+      state.shotKind=kind;
+      state.chargeStart=clock.elapsedTime;
+      state.pose="gather";
+      state.poseTime=0;
+      setAction(kind==="layup"?"GATHERING · FINISH":"GATHERING · RELEASE TO SHOOT");
+    };
+    const launchBall=(kind,charge=.64)=>{
       if(!state.ballOwned||state.shot)return;
       const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
       const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
-      const start=new THREE.Vector3(state.x,kind==="layup"?1.65:1.42,state.z)
-        .addScaledVector(right,.42*state.handSide)
-        .addScaledVector(forward,.2);
+      const start=new THREE.Vector3(state.x,kind==="layup"?1.32:1.36,state.z)
+        .addScaledVector(right,.34*state.handSide)
+        .addScaledVector(forward,.22);
       let target;
       let flightTime;
+      let quality=1;
       if(kind==="pass"){
-        target=start.clone().addScaledVector(forward,9.5);
-        target.y=1.35;flightTime=.72;
+        target=start.clone().addScaledVector(forward,8.8);
+        target.y=1.25;
+        flightTime=.62;
       }else{
-        target=new THREE.Vector3(0,3.05,state.attackDirection*12.72);
-        const distance=Math.hypot(target.x-start.x,target.z-start.z);
-        flightTime=THREE.MathUtils.clamp(distance/(kind==="layup"?8.4:9),.58,1.32);
+        const idealRelease=.66;
+        quality=THREE.MathUtils.clamp(1-Math.abs(charge-idealRelease)*1.5,.42,1);
+        const distance=Math.hypot(state.x,state.z-state.attackDirection*12.72);
+        const aimError=(1-quality)*.54;
+        target=new THREE.Vector3(state.handSide*aimError,3.05,state.attackDirection*12.72);
+        flightTime=THREE.MathUtils.clamp(distance/(kind==="layup"?8.8:8.25),kind==="layup"?.58:.82,kind==="layup"?1.12:1.52);
       }
-      state.pose=kind==="shoot"?"shoot":kind;state.poseTime=0;
-      state.shot=true;state.shotTime=0;state.ballOwned=false;
+      state.pose=kind==="pass"?"pass":kind==="layup"?"layup":"shoot";
+      state.poseTime=0;
+      state.shot=true;
+      state.shotTime=0;
+      state.shotKind=kind;
+      state.shotScored=false;
+      state.shotQuality=quality;
+      state.previousBallY=start.y;
+      state.ballOwned=false;
+      state.isChargingShot=false;
+      state.shotCharge=0;
+      setAction(kind==="pass"?"PASS RELEASE":quality>.94?"PERFECT RELEASE":quality>.78?"GOOD RELEASE":"EARLY / LATE RELEASE");
+      if(kind!=="pass")setStatus(quality>.94?"GREEN":"SHOT");
       state.ballVelocity.set(
         (target.x-start.x)/flightTime,
         (target.y-start.y+4.905*flightTime*flightTime)/flightTime,
         (target.z-start.z)/flightTime
       );
       ball.position.copy(start);
-      setAction(kind==="shoot"?"JUMP SHOT":kind.toUpperCase());
+    };
+    const moveCross=(style="crossover")=>{
+      if(!state.ballOwned||state.crossTimer>0||state.moveTimer>.08)return;
+      state.crossFrom=state.handSide;
+      state.crossTo=-state.handSide;
+      state.crossTimer=style==="behind-back"?.42:style==="explosive"?.31:.38;
+      state.moveType=style;
+      state.moveTimer=state.crossTimer;
+      state.pose=style==="behind-back"?"behind-back":"cross";
+      state.poseTime=0;
+      if(state.sprint||down.has("shift")){
+        const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+        state.vx+=forward.x*1.5;
+        state.vz+=forward.z*1.5;
+      }
+      setAction(style==="behind-back"?"BEHIND THE BACK":style==="explosive"?"EXPLOSIVE CROSS":"CROSSOVER");
+    };
+    const handleMove=(key)=>{
+      if(!state.ballOwned||state.shot)return;
+      const now=clock.elapsedTime;
+      const moving=Math.hypot(state.vx,state.vz)>.5;
+      const sprint=state.sprint||down.has("shift");
+      if(key==="c"||key==="z"){
+        const hesiKey=state.handSide>0?"c":"z";
+        const doubleTap=state.lastDribbleKey===key&&now-state.lastDribbleAt<.34;
+        if(key!==hesiKey){
+          moveCross(sprint?"explosive":"crossover");
+        }else if(doubleTap){
+          moveCross("double");
+        }else{
+          state.moveType=sprint?"push-hesi":moving?"moving-hesi":"hesi";
+          state.moveTimer=.34;
+          state.pose="hesi";
+          state.poseTime=0;
+          state.vx*=sprint?.76:.52;
+          state.vz*=sprint?.76:.52;
+          setAction(sprint?"EXPLOSIVE HESITATION":"HESITATION");
+        }
+      }else if(key==="x"){
+        const combo=state.lastDribbleKey==="c"||state.lastDribbleKey==="z";
+        if(combo&&now-state.lastDribbleAt<.28){
+          moveCross("behind-back");
+        }else{
+          const doubleTap=state.lastDribbleKey==="x"&&now-state.lastDribbleAt<.38;
+          const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+          const power=doubleTap?4.5:3.2;
+          state.vx-=forward.x*power;
+          state.vz-=forward.z*power;
+          state.moveType=doubleTap?"snatchback":"stepback";
+          state.moveTimer=doubleTap?.48:.38;
+          state.pose=doubleTap?"snatchback":"stepback";
+          state.poseTime=0;
+          setAction(doubleTap?"SNATCHBACK":"STEPBACK");
+        }
+      }else if(key==="v"){
+        state.moveType="spin";
+        state.spinTimer=.58;
+        state.spinStart=state.heading;
+        state.pose="spin";
+        state.poseTime=0;
+        setAction("SPIN MOVE");
+      }
+      state.lastDribbleKey=key;
+      state.lastDribbleAt=now;
     };
     const keyDown=e=>{
       const key=e.key.toLowerCase();
@@ -397,18 +486,30 @@ export default function TestCourt3D({ player, onExit }) {
         if(state.ballOwned&&!state.dribbleMode)state.pose="idle";
         setAction(state.dribbleMode?"CONTROLLED DRIBBLE":"BALL GATHERED");
       }
-      if(key==="e")launchBall("shoot");
+      if(key==="e")beginShot("shoot");
+      if(key==="f")beginShot("layup");
       if(key==="q")launchBall("pass");
-      if(key==="f")launchBall("layup");
-      if(key==="j"&&state.ballOwned&&state.crossTimer<=0){
-        state.crossFrom=state.handSide;state.crossTo=-state.handSide;
-        state.crossTimer=.46;state.pose="cross";state.poseTime=0;
-        setAction("CROSSOVER");
-      }
+      if(key==="j")moveCross("crossover");
+      if(key==="c"||key==="z"||key==="x"||key==="v")handleMove(key);
       if(key==="h")setHelp(v=>!v);
     };
     const keyUp=e=>{
-      down.delete(e.key.toLowerCase());
+      const key=e.key.toLowerCase();
+      down.delete(key);
+      if(key==="e"||key==="f"){
+        if(state.isChargingShot){
+          const charge=Math.max(0,clock.elapsedTime-state.chargeStart);
+          const kind=state.shotKind;
+          state.isChargingShot=false;
+          if(charge<.16){
+            state.pose="pump-fake";
+            state.poseTime=0;
+            setAction("PUMP FAKE");
+          }else{
+            launchBall(kind,charge);
+          }
+        }
+      }
       const movementKeys=["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"];
       if(![...down].some(k=>movementKeys.includes(k)))state.inputYaw=state.cameraYaw;
     };
