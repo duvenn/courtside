@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import PlayerModel from "./PlayerModel.jsx";
 import {
   Activity, CalendarDays, ChevronDown, Coins, Gamepad2, Lock,
   Menu, Shield, Trophy, UserRound, Users, X
@@ -107,22 +108,7 @@ function App() {
           <div className="arena-rafters"/>
           <div className="arena-crowd"/>
           <div className="court-floor"><i/><i/><i/><b/></div>
-          <div className="hero-player">
-            <div className="player-hair"/>
-            <div className="player-head"/>
-            <div className="player-neck"/>
-            <div className="player-arm arm-a"/>
-            <div className="player-arm arm-b"/>
-            <div className="player-jersey"><b>23</b><span>CS</span></div>
-            <div className="player-shorts"/>
-            <div className="player-leg leg-a"/>
-            <div className="player-leg leg-b"/>
-            <div className="player-sock sock-a"/>
-            <div className="player-sock sock-b"/>
-            <div className="player-shoe shoe-a"/>
-            <div className="player-shoe shoe-b"/>
-            <div className="player-basketball"/>
-          </div>
+          <div className="hero-player"><PlayerModel/></div>
           <div className="stage-player-tag"><b>23</b><span>THE NEXT<br/>CLASS</span></div>
           <div className="stage-number">01</div>
         </div>
@@ -141,7 +127,7 @@ function App() {
         <div className="player-slot-panel">
           <div className="panel-topline"><span>PLAYER PROFILE</span><span>SLOT 01 <i/></span></div>
           <div className="player-slot-content">
-            <div className="slot-portrait"><div className="slot-portrait-head"/><div className="slot-portrait-body"/><b>{player.position}</b></div>
+            <div className="slot-portrait"><PlayerModel compact/><b>{player.position}</b></div>
             <div className="slot-details">
               <span className="slot-label">CURRENT PLAYER</span>
               <h3>{player.name}</h3>
