@@ -589,9 +589,9 @@ export default function TestCourt3D({ player, onExit }) {
       }
 
       // Procedural upper-body layer is additive on top of the rigged Idle/Walk/Run clips.
+      const dribblePhase=t*(sprint?9.3:7.25)+(state.handSide<0?Math.PI:0);
       if(rig&&bones.length){
         state.poseTime+=dt;
-        const dribblePhase=t*(sprint?9.3:7.25)+(state.handSide<0?Math.PI:0);
         bones.forEach(({bone,name})=>{
           const previous=bone.userData.courtsideOffset||[0,0,0];
           bone.rotation.x-=previous[0];bone.rotation.y-=previous[1];bone.rotation.z-=previous[2];
