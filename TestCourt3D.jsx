@@ -106,7 +106,7 @@ export default function TestCourt3D({ player, onExit }) {
   useEffect(()=>{
     const host=mountRef.current;
     if(!host) return;
-    let disposed=false, raf=0, mixer=null, activeAction=null, playerRoot=null, rig=null;
+    let disposed=false, raf=0, mixer=null, activeAction=null, playerRoot=null, rig=null, clips=[];
     const clock=new THREE.Clock();
     const scene=new THREE.Scene();
     scene.background=new THREE.Color(0x111820);
@@ -168,7 +168,8 @@ export default function TestCourt3D({ player, onExit }) {
       const number=new THREE.Mesh(new THREE.PlaneGeometry(.19,.23),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide}));
       number.position.set(0,1.18,.249);uniform.add(number);rig.add(uniform);
       playerGroup.add(rig);
-      if(gltf.animations?.length){
+      clips=gltf.animations||[];
+      if(clips.length){
         mixer=new THREE.AnimationMixer(rig);
         const idle=gltf.animations.find(c=>/idle|standing/i.test(c.name))||gltf.animations[0];
         activeAction=mixer.clipAction(idle);activeAction.play();
@@ -181,9 +182,9 @@ export default function TestCourt3D({ player, onExit }) {
       if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(key))e.preventDefault();
       down.add(key);
       if(key===" "){state.dribble=!state.dribble;setAction(state.dribble?"DRIBBLING":"IDLE");}
-      if(key==="e"&&!state.shot){state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(0,5.4,-8.5);setAction("JUMP SHOT");}
-      if(key==="q"&&state.ballOwned){state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(0,3.2,-10);setAction("PASS");}
-      if(key==="f"&&state.ballOwned){state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(0,6.5,-7.5);setAction("LAYUP");}
+      if(key==="e"&&!state.shot){state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(-Math.sin(state.heading)*8.5,5.4,-Math.cos(state.heading)*8.5);setAction("JUMP SHOT");}
+      if(key==="q"&&state.ballOwned){state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(-Math.sin(state.heading)*10,3.2,-Math.cos(state.heading)*10);setAction("PASS");}
+      if(key==="f"&&state.ballOwned){state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(-Math.sin(state.heading)*7.5,6.5,-Math.cos(state.heading)*7.5);setAction("LAYUP");}
       if(key==="j"){state.heading+=.85;setAction("CROSSOVER");}
       if(key==="h")setHelp(v=>!v);
     };
@@ -240,7 +241,7 @@ export default function TestCourt3D({ player, onExit }) {
       renderer.render(scene,camera);
       raf=requestAnimationFrame(animate);
     };
-    const gltfClipName=(term)=>rig?.animations?.find(c=>c.name.toLowerCase().includes(term))||null;
+    const gltfClipName=(term)=>clips.find(c=>c.name.toLowerCase().includes(term))||null;
     animate();
 
     return()=>{
