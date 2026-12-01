@@ -605,6 +605,17 @@ export default function TestCourt3D({ player, onExit }) {
       if(movementKeys.includes(key)&&![...down].some(k=>movementKeys.includes(k)))state.inputYaw=state.cameraYaw;
       if(down.has(key))return;
       down.add(key);
+      // Shot cancel: any fresh basketball action can break the gather before
+      // release, then flow directly into the next movement or dribble input.
+      if(state.isChargingShot&&!["e","f","shift"].includes(key)){
+        state.isChargingShot=false;
+        state.shotCharge=0;
+        state.pose=state.dribble?"dribble":"idle";
+        state.poseTime=0;
+        state.poseHold=0;
+        setShotMeter(0);
+        setAction("SHOT CANCELLED · PLAY ON");
+      }
       if(key===" "){
         state.dribbleMode=!state.dribbleMode;
         if(state.ballOwned&&!state.dribbleMode)state.pose="idle";
