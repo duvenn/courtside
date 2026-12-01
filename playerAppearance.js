@@ -10,14 +10,14 @@ function findBone(root, name) {
   return result;
 }
 
-function getHeadBounds(root, head) {
+function getBoneBounds(root, bone) {
   root.updateMatrixWorld(true);
   const box = new THREE.Box3();
   const v = new THREE.Vector3();
   let count = 0;
   root.traverse((node) => {
     if (!node.isSkinnedMesh || !node.skeleton) return;
-    const index = node.skeleton.bones.indexOf(head);
+    const index = node.skeleton.bones.indexOf(bone);
     const skinIndex = node.geometry.getAttribute("skinIndex");
     const skinWeight = node.geometry.getAttribute("skinWeight");
     if (index < 0 || !skinIndex || !skinWeight) return;
@@ -29,7 +29,7 @@ function getHeadBounds(root, head) {
       if (weight < 0.2) continue;
       node.getVertexPosition(i, v);
       node.localToWorld(v);
-      head.worldToLocal(v);
+      bone.worldToLocal(v);
       box.expandByPoint(v);
       count += 1;
     }
@@ -77,7 +77,7 @@ function makeFaceTexture() {
 function addFaceAndHair(root, hairColor, hairStyle) {
   const head = findBone(root, "Head") || findBone(root, "mixamorigHead");
   if (!head) return;
-  const bounds = getHeadBounds(root, head);
+  const bounds = getBoneBounds(root, head);
   const width = Math.max(0.11, bounds.max.x - bounds.min.x);
   const height = Math.max(0.14, bounds.max.y - bounds.min.y);
   const depth = Math.max(0.11, bounds.max.z - bounds.min.z);
@@ -141,6 +141,52 @@ function recolorKit(root, options) {
   });
 }
 
+function addJerseyNumbers(root, jerseyNumber) {
+  const chest = findBone(root, "Chest") || findBone(root, "Spine2") || findBone(root, "mixamorigSpine2");
+  if (!chest) return;
+  const bounds = getBoneBounds(root, chest);
+  const width = Math.max(0.20, bounds.max.x - bounds.min.x);
+  const height = Math.max(0.12, bounds.max.y - bounds.min.y);
+  const textureCanvas = document.createElement("canvas");
+  textureCanvas.width = 256;
+  textureCanvas.height = 256;
+  const ctx = textureCanvas.getContext("2d");
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 174px Arial, sans-serif";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = "#642326";
+  ctx.strokeText(String(jerseyNumber || "23").slice(0, 2), 128, 134);
+  ctx.fillStyle = "#fffaf0";
+  ctx.fillText(String(jerseyNumber || "23").slice(0, 2), 128, 134);
+  const texture = new THREE.CanvasTexture(textureCanvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  const material = new THREE.MeshBasicMaterial({
+    map: texture,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    polygonOffset: true,
+    polygonOffsetFactor: -3,
+  });
+  const planeWidth = Math.min(0.24, width * 0.42);
+  const planeHeight = Math.min(0.20, height * 0.40);
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(planeWidth, planeHeight), material);
+  front.name = "Courtside jersey number front";
+  front.position.set(0, bounds.min.y + height * 0.56, bounds.max.z + 0.004);
+  front.renderOrder = 5;
+  chest.add(front);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(planeWidth, planeHeight), material);
+  back.name = "Courtside jersey number back";
+  back.position.set(0, bounds.min.y + height * 0.56, bounds.min.z - 0.004);
+  back.rotation.y = Math.PI;
+  back.renderOrder = 5;
+  chest.add(back);
+}
+
 function addSocks(root, trimColor) {
   const sockMaterial = mat(trimColor, 0.9);
   const legNames = ["LeftLeg", "RightLeg"];
@@ -175,6 +221,7 @@ export function addPlayerAppearance(root, options = {}) {
     skinTone: options.skinTone || "#805640",
     hairColor: options.hairColor || "#171514",
     hairStyle: options.hairStyle || "short-curls",
+    jerseyNumber: options.jerseyNumber || "23",
     jerseyColor: options.jerseyColor || "#b92f32",
     shortsColor: options.shortsColor || "#171c22",
     trimColor: options.trimColor || "#f0e9dc",
@@ -184,6 +231,7 @@ export function addPlayerAppearance(root, options = {}) {
   if (athleteRig) {
     recolorKit(root, config);
     addFaceAndHair(root, config.hairColor, config.hairStyle);
+    addJerseyNumbers(root, config.jerseyNumber);
     addSocks(root, config.trimColor);
     if (!config.showBall) {
       root.traverse((node) => {
