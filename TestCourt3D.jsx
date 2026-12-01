@@ -253,7 +253,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.05,8,16),new THREE.MeshStandardMaterial({color:player.skinTone||0x805640,roughness:.8}));
     fallback.position.y=1.05; fallback.castShadow=true; playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:0,cameraYaw:0,inputYaw:0,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:0,attackDirection:-1,cameraYaw:0,inputYaw:0,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     camera.position.set(0,initialPortrait?13.2:8.8,state.z+(initialPortrait?12.2:9.2));
@@ -322,7 +322,7 @@ export default function TestCourt3D({ player, onExit }) {
     window.addEventListener("keydown",keyDown);
     window.addEventListener("keyup",keyUp);
 
-    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<.58?80:w/h<.9?74:58;camera.updateProjectionMatrix();};
+    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<.58?84:w/h<.9?70:52;camera.updateProjectionMatrix();};
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
 
     const animate=()=>{
@@ -393,22 +393,27 @@ export default function TestCourt3D({ player, onExit }) {
         if(ball.position.y<.24){ball.position.y=.24;state.ballVelocity.y=Math.abs(state.ballVelocity.y)*.48;state.ballVelocity.x*=.72;state.ballVelocity.z*=.72;}
         if(state.shotTime>2.5){state.shot=false;state.ballOwned=true;state.ballVelocity.set(0,0,0);state.pose=state.dribble?"dribble":"idle";setAction("IDLE");}
       }
-      // 2K-inspired elevated follow camera. It stays behind the direction
-      // of travel, then sweeps around the player when they reverse down court.
-      if(moving&&Math.hypot(state.vx,state.vz)>.55){
-        const desiredYaw=Math.atan2(state.vx,-state.vz);
-        const yawDelta=Math.atan2(Math.sin(desiredYaw-state.cameraYaw),Math.cos(desiredYaw-state.cameraYaw));
-        state.cameraYaw+=yawDelta*(1-Math.exp(-2.15*dt));
+      // 2K Low-style baseline camera: fixed court axis, tracks the ball-handler,
+      // and auto-flips only when the player commits to attacking the opposite end.
+      // Unlike an orbit camera, lateral movement never changes the camera angle.
+      if(Math.abs(targetZ)>1.15 && Math.abs(targetZ)>Math.abs(targetX)*.78){
+        state.attackDirection=targetZ<0?-1:1;
       }
+      const targetYaw=state.attackDirection<0?0:Math.PI;
+      const yawDelta=Math.atan2(Math.sin(targetYaw-state.cameraYaw),Math.cos(targetYaw-state.cameraYaw));
+      state.cameraYaw+=yawDelta*(1-Math.exp(-7.2*dt));
       const cameraForward=new THREE.Vector3(-Math.sin(state.cameraYaw),0,-Math.cos(state.cameraYaw));
-      const cameraRight=new THREE.Vector3(Math.cos(state.cameraYaw),0,-Math.sin(state.cameraYaw));
       const portrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
-      const cameraDistance=portrait?12.2:9.4;
-      const cameraHeight=portrait?13.2:8.8;
-      const lookAhead=portrait?6.2:5.4;
-      const desiredCamera=new THREE.Vector3(state.x, cameraHeight, state.z).addScaledVector(cameraForward,-cameraDistance);
-      const look=new THREE.Vector3(state.x,1.15,state.z).addScaledVector(cameraForward,lookAhead);
-      camera.position.lerp(desiredCamera,1-Math.exp(-3.2*dt));
+      // A 2K Low-inspired framing: lower than the previous prototype, closer to
+      // the action, with enough lead to keep the attacking half-court readable.
+      const cameraDistance=portrait?12.8:9.2;
+      const cameraHeight=portrait?8.8:6.9;
+      const lookAhead=portrait?6.8:5.1;
+      const cameraTrackX=state.x*.62;
+      const lookTrackX=state.x*.42;
+      const desiredCamera=new THREE.Vector3(cameraTrackX,cameraHeight,state.z).addScaledVector(cameraForward,-cameraDistance);
+      const look=new THREE.Vector3(lookTrackX,1.2,state.z).addScaledVector(cameraForward,lookAhead);
+      camera.position.lerp(desiredCamera,1-Math.exp(-4.4*dt));
       camera.lookAt(look);
       try {
         renderer.render(scene,camera);
