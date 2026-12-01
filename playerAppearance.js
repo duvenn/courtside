@@ -145,9 +145,10 @@ function addSocks(root, trimColor) {
   const sockMaterial = mat(trimColor, 0.9);
   const legNames = ["LeftLeg", "RightLeg"];
   legNames.forEach((name) => {
-    const leg = findBone(root, name) || findBone(root, "mixamorig" + name);
+    const side = name === "LeftLeg" ? "L" : "R";
+    const leg = findBone(root, "LowerLeg_" + side) || findBone(root, name) || findBone(root, "mixamorig" + name);
     if (!leg) return;
-    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.048, 0.17, 16, 1, true), sockMaterial);
+    const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.048, 0.17, 18, 2, false), sockMaterial);
     sock.name = "Courtside " + name + " sock";
     sock.position.set(0, -0.085, 0);
     leg.add(sock);
@@ -184,6 +185,11 @@ export function addPlayerAppearance(root, options = {}) {
     recolorKit(root, config);
     addFaceAndHair(root, config.hairColor, config.hairStyle);
     addSocks(root, config.trimColor);
+    if (!config.showBall) {
+      root.traverse((node) => {
+        if (/ball/i.test(node.name)) node.visible = false;
+      });
+    }
   } else {
     addLegacyFace(root, config);
   }
