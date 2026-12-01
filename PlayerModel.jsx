@@ -85,13 +85,25 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor
     ballLine2.rotation.y = Math.PI / 2;
     group.add(ballLine2);
   }
-  // Small jersey number plate and collar/side accents.
-  const number = new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.32), trim);
-  number.position.set(0,2.61,0.253);
-  group.add(number);
-  const numberText = new THREE.Mesh(new THREE.PlaneGeometry(0.13,0.22), new THREE.MeshBasicMaterial({color:0xc93635}));
-  numberText.position.set(0,2.61,0.256);
-  group.add(numberText);
+  // Real two-sided jersey number decal for the local fallback model.
+  const numberCanvas=document.createElement("canvas");
+  numberCanvas.width=256;numberCanvas.height=256;
+  const numberContext=numberCanvas.getContext("2d");
+  numberContext.clearRect(0,0,256,256);
+  numberContext.textAlign="center";numberContext.textBaseline="middle";
+  numberContext.font="900 190px Arial, sans-serif";
+  numberContext.lineJoin="round";numberContext.lineWidth=14;
+  numberContext.strokeStyle="#642326";
+  numberContext.strokeText(String(jerseyNumber).slice(0,2),128,134);
+  numberContext.fillStyle="#fffaf0";
+  numberContext.fillText(String(jerseyNumber).slice(0,2),128,134);
+  const numberTexture=new THREE.CanvasTexture(numberCanvas);
+  numberTexture.colorSpace=THREE.SRGBColorSpace;
+  const numberMaterial=new THREE.MeshBasicMaterial({map:numberTexture,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+  const numberFront=new THREE.Mesh(new THREE.PlaneGeometry(.19,.25),numberMaterial);
+  numberFront.position.set(0,2.61,.253);group.add(numberFront);
+  const numberBack=new THREE.Mesh(new THREE.PlaneGeometry(.19,.25),numberMaterial);
+  numberBack.position.set(0,2.61,-.253);numberBack.rotation.y=Math.PI;group.add(numberBack);
   return group;
 }
 
