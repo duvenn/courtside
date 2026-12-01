@@ -658,8 +658,8 @@ export default function TestCourt3D({ player, onExit }) {
       }
       if(state.poseHold>0){
         state.poseHold=Math.max(0,state.poseHold-dt);
-        if(state.poseHold===0&&!state.shot&&!state.isChargingShot){
-          state.pose=state.dribble?"dribble":"idle";
+        if(state.poseHold===0&&!state.isChargingShot){
+          state.pose=state.ballOwned&&state.dribble?"dribble":"idle";
           state.poseTime=0;
         }
       }
