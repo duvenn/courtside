@@ -16,7 +16,7 @@ function line(points, material, parent) {
 function makeCourt(scene) {
   const court = new THREE.Group();
   scene.add(court);
-  const wood = new THREE.MeshStandardMaterial({ color: 0xc89562, roughness: 0.42, metalness: 0.02 });
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb98250, roughness: 0.58, metalness: 0.01 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(COURT_W, COURT_L), wood);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -25,7 +25,12 @@ function makeCourt(scene) {
   const plankMat = new THREE.LineBasicMaterial({ color: 0x805735, transparent: true, opacity: 0.24 });
   for (let x = -7; x <= 7; x += 0.75) line([[x,0.012,-14],[x,0.012,14]], plankMat, court);
 
-  const paint = new THREE.LineBasicMaterial({ color: 0xf4e7d2, transparent: true, opacity: 0.92 });
+  const lanePaint = new THREE.MeshStandardMaterial({ color: 0x9b5e42, roughness: 0.72, transparent: true, opacity: 0.78 });
+  [-1,1].forEach(side => {
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(4.9,5.7),lanePaint);
+    lane.rotation.x=-Math.PI/2; lane.position.set(0,.018,side*10.5); court.add(lane);
+  });
+  const paint = new THREE.LineBasicMaterial({ color: 0xf2e7d7, transparent: true, opacity: 0.98 });
   const addRect = (x1,z1,x2,z2) => line([[x1,.025,z1],[x2,.025,z1],[x2,.025,z2],[x1,.025,z2],[x1,.025,z1]],paint,court);
   addRect(-7.35,-13.35,7.35,13.35);
   line([[0,.026,-13.35],[0,.026,13.35]],paint,court);
@@ -44,7 +49,7 @@ function makeCourt(scene) {
     const arcPts=[];
     for(let i=0;i<=64;i++){
       const a=(i/64)*Math.PI;
-      arcPts.push([Math.cos(a)*6.65,.03,hoopZ+side*Math.sin(a)*6.65]);
+      arcPts.push([Math.cos(a)*6.65,.03,hoopZ-side*Math.sin(a)*6.65]);
     }
     line(arcPts,paint,court);
     line([[-6.65,.03,side*13.35],[-6.65,.03,side*8.4]],paint,court);
@@ -67,39 +72,110 @@ function makeCourt(scene) {
   const centerLogo = new THREE.Mesh(new THREE.RingGeometry(1.15,1.2,64),new THREE.MeshBasicMaterial({color:0xf0dfc7,transparent:true,opacity:.6,side:THREE.DoubleSide}));
   centerLogo.rotation.x=-Math.PI/2; centerLogo.position.y=.035; court.add(centerLogo);
 
-  // Arena bowl with layered seating, crowd silhouettes, LED fascia and roof structure.
-  const arena = new THREE.Mesh(new THREE.CylinderGeometry(24,24,12,96,1,true),new THREE.MeshStandardMaterial({color:0x111820,side:THREE.BackSide,roughness:.96}));
-  arena.position.y=5.2; scene.add(arena);
-  const standMats=[0x202a33,0x29343d,0x35414a].map(color=>new THREE.MeshStandardMaterial({color,roughness:.88}));
-  for(let row=0;row<13;row++){
-    const tier=new THREE.Mesh(new THREE.TorusGeometry(17.1+row*.43,.19,5,160),standMats[row%3]);
-    tier.rotation.x=Math.PI/2;tier.position.y=1.35+row*.39;tier.scale.z=1.12;scene.add(tier);
-  }
-  const crowdGeo=new THREE.BoxGeometry(.16,.2,.12);
-  const crowdMats=[0x68727a,0x9a9b92,0x5b6978,0x8b3838,0xb5a58b,0x303b49].map(color=>new THREE.MeshStandardMaterial({color,roughness:1}));
-  crowdMats.forEach((mat,mi)=>{
-    const inst=new THREE.InstancedMesh(crowdGeo,mat,184);
-    const dummy=new THREE.Object3D();let n=0;
-    for(let i=mi;i<1100;i+=crowdMats.length){
-      const a=(i/1100)*Math.PI*2*9.5,row=i%13,radius=17.7+row*.43;
-      dummy.position.set(Math.cos(a)*radius,1.7+row*.39+(i%3)*.05,Math.sin(a)*radius*1.12);
-      dummy.rotation.y=-a;dummy.scale.set(1,1+(i%5)*.12,1);dummy.updateMatrix();inst.setMatrixAt(n++,dummy.matrix);
+  // Modern indoor arena bowl: lower/upper decks, seat rows, crowd, LED ribbons and roof trusses.
+  const shellMat=new THREE.MeshStandardMaterial({color:0x141d27,roughness:.94,side:THREE.DoubleSide});
+  const shellParts=[
+    [new THREE.BoxGeometry(43,12,1.4),[0,5.3,-21.5]],
+    [new THREE.BoxGeometry(43,12,1.4),[0,5.3,21.5]],
+    [new THREE.BoxGeometry(1.4,12,43),[-21.5,5.3,0]],
+    [new THREE.BoxGeometry(1.4,12,43),[21.5,5.3,0]]
+  ];
+  shellParts.forEach(([geo,pos])=>{const m=new THREE.Mesh(geo,shellMat);m.position.set(...pos);scene.add(m);});
+  const upperDeckMat=new THREE.MeshStandardMaterial({color:0x222d38,roughness:.9});
+  const seatGeo=new THREE.BoxGeometry(.46,.2,.42);
+  const seatMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.82});
+  const seatCount=2*12*38+2*10*22;
+  const seats=new THREE.InstancedMesh(seatGeo,seatMat,seatCount);
+  const seatDummy=new THREE.Object3D();
+  const seatColors=[0x343f4a,0x3e4a56,0x293440,0x4a3034,0x60666a,0x293b4b];
+  let seatIndex=0;
+  for(const side of [-1,1]){
+    for(let row=0;row<12;row++){
+      for(let col=0;col<38;col++){
+        seatDummy.position.set(side*(8.35+row*.48),1.08+row*.32,-16.2+col*.86);
+        seatDummy.rotation.set(0,side===1?-Math.PI/2:Math.PI/2,0);
+        seatDummy.scale.set(1,1+row*.008,1);seatDummy.updateMatrix();
+        seats.setMatrixAt(seatIndex,seatDummy.matrix);
+        const color=seatColors[(row*7+col*3+(side===1?1:4))%seatColors.length];
+        seats.setColorAt(seatIndex,new THREE.Color(color));seatIndex++;
+      }
     }
-    inst.count=n;inst.instanceMatrix.needsUpdate=true;scene.add(inst);
-  });
-  const fascia=new THREE.Mesh(new THREE.TorusGeometry(17.2,.28,8,160),new THREE.MeshStandardMaterial({color:0x171d23,emissive:0x351012,emissiveIntensity:.35,metalness:.35,roughness:.45}));
-  fascia.rotation.x=Math.PI/2;fascia.position.y=1.25;fascia.scale.z=1.12;scene.add(fascia);
-  const roof=new THREE.Mesh(new THREE.CylinderGeometry(23,23,.42,96),new THREE.MeshStandardMaterial({color:0x0b1015,metalness:.35,roughness:.72}));
-  roof.position.y=11.2;scene.add(roof);
-  for(let ring=0;ring<2;ring++){
-    const truss=new THREE.Mesh(new THREE.TorusGeometry(19+ring*2,.09,6,128),new THREE.MeshStandardMaterial({color:0x48535b,metalness:.65,roughness:.38}));
-    truss.rotation.x=Math.PI/2;truss.position.y=9.2+ring*.9;scene.add(truss);
+    for(let row=0;row<10;row++){
+      for(let col=0;col<22;col++){
+        seatDummy.position.set(-8.8+col*.84,1.08+row*.32,side*(14.8+row*.48));
+        seatDummy.rotation.set(0,side===1?Math.PI:0,0);
+        seatDummy.scale.set(1,1,1);seatDummy.updateMatrix();
+        seats.setMatrixAt(seatIndex,seatDummy.matrix);
+        seats.setColorAt(seatIndex,new THREE.Color(seatColors[(row*5+col*2+2)%seatColors.length]));seatIndex++;
+      }
+    }
   }
-  for(let i=0;i<12;i++){
-    const a=i*Math.PI/6,x=Math.cos(a)*15,z=Math.sin(a)*15;
-    const housing=new THREE.Mesh(new THREE.BoxGeometry(1.25,.18,.42),new THREE.MeshStandardMaterial({color:0x202a32,metalness:.5,roughness:.35}));
-    housing.position.set(x,8.7,z);housing.rotation.y=-a;scene.add(housing);
-    const lamp=new THREE.PointLight(0xffe7cf,18,13,2);lamp.position.set(x,8.35,z);scene.add(lamp);
+  seats.count=seatIndex;seats.instanceMatrix.needsUpdate=true;if(seats.instanceColor)seats.instanceColor.needsUpdate=true;scene.add(seats);
+  // Crowd silhouettes are intentionally restrained so they read as people without overwhelming the court.
+  const crowdBodyGeo=new THREE.BoxGeometry(.17,.38,.15);
+  const crowdHeadGeo=new THREE.SphereGeometry(.085,8,8);
+  const crowdBodyMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
+  const crowdHeadMat=new THREE.MeshStandardMaterial({color:0xc49a78,roughness:1});
+  const crowdCount=2*10*35+2*8*20;
+  const bodies=new THREE.InstancedMesh(crowdBodyGeo,crowdBodyMat,crowdCount);
+  const heads=new THREE.InstancedMesh(crowdHeadGeo,crowdHeadMat,crowdCount);
+  const crowdColors=[0x65717a,0x9b3438,0xddd4c5,0x273d55,0x7c858b,0x4b5360,0xb18b67];
+  let crowdIndex=0;
+  for(const side of [-1,1]){
+    for(let row=0;row<10;row++){
+      for(let col=0;col<35;col++){
+        const x=side*(8.08+row*.48),y=1.45+row*.32,z=-15.8+col*.91;
+        seatDummy.position.set(x,y,z);seatDummy.rotation.set(0,side===1?-Math.PI/2:Math.PI/2,0);seatDummy.scale.set(1,1,1);seatDummy.updateMatrix();bodies.setMatrixAt(crowdIndex,seatDummy.matrix);
+        seatDummy.position.set(x,y+.25,z);seatDummy.updateMatrix();heads.setMatrixAt(crowdIndex,seatDummy.matrix);
+        bodies.setColorAt(crowdIndex,new THREE.Color(crowdColors[(row*11+col*7)%crowdColors.length]));
+        crowdIndex++;
+      }
+    }
+    for(let row=0;row<8;row++){
+      for(let col=0;col<20;col++){
+        const x=-8.3+col*.88,y=1.45+row*.32,z=side*(14.55+row*.48);
+        seatDummy.position.set(x,y,z);seatDummy.rotation.set(0,side===1?Math.PI:0,0);seatDummy.scale.set(1,1,1);seatDummy.updateMatrix();bodies.setMatrixAt(crowdIndex,seatDummy.matrix);
+        seatDummy.position.set(x,y+.25,z);seatDummy.updateMatrix();heads.setMatrixAt(crowdIndex,seatDummy.matrix);
+        bodies.setColorAt(crowdIndex,new THREE.Color(crowdColors[(row*5+col*3+1)%crowdColors.length]));crowdIndex++;
+      }
+    }
+  }
+  bodies.count=crowdIndex;heads.count=crowdIndex;bodies.instanceMatrix.needsUpdate=true;heads.instanceMatrix.needsUpdate=true;if(bodies.instanceColor)bodies.instanceColor.needsUpdate=true;scene.add(bodies,heads);
+  for(let deck=0;deck<2;deck++){
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(42,.42,1.2),upperDeckMat);
+    wall.position.set(0,5.15+deck*2.5,-20.55);scene.add(wall);
+    const wall2=wall.clone();wall2.position.z=20.55;scene.add(wall2);
+    const sideWall=new THREE.Mesh(new THREE.BoxGeometry(1.2,.42,40),upperDeckMat);
+    sideWall.position.set(-20.55,5.15+deck*2.5,0);scene.add(sideWall);
+    const sideWall2=sideWall.clone();sideWall2.position.x=20.55;scene.add(sideWall2);
+  }
+  const ledMat=new THREE.MeshStandardMaterial({color:0x26181b,emissive:0x9c252a,emissiveIntensity:1.5,metalness:.25,roughness:.4});
+  [[-7.78,.78,0,.18,.82,27.2],[7.78,.78,0,.18,.82,27.2],[0,.78,-13.72,14.8,.82,.18],[0,.78,13.72,14.8,.82,.18]].forEach(([x,y,z,w,h,d])=>{
+    const panel=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),ledMat);panel.position.set(x,y,z);scene.add(panel);
+  });
+  const fascia=new THREE.Mesh(new THREE.BoxGeometry(39,.3,.45),new THREE.MeshStandardMaterial({color:0x151d26,emissive:0x253b51,emissiveIntensity:.7,metalness:.35,roughness:.4}));
+  fascia.position.set(0,8.2,-20.3);scene.add(fascia);
+  const fascia2=fascia.clone();fascia2.position.z=20.3;scene.add(fascia2);
+  // Center-hung scoreboard and roof grid.
+  const boardCore=new THREE.Mesh(new THREE.BoxGeometry(3.8,1.8,2.4),new THREE.MeshStandardMaterial({color:0x0b1117,metalness:.65,roughness:.34}));
+  boardCore.position.set(0,9.3,0);scene.add(boardCore);
+  const boardScreenMat=new THREE.MeshBasicMaterial({color:0x762b32});
+  for(const z of [-1.22,1.22]){
+    const screen=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.15),boardScreenMat);
+    screen.position.set(0,9.35,z);if(z<0)screen.rotation.y=Math.PI;scene.add(screen);
+  }
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(45,.65,45),new THREE.MeshStandardMaterial({color:0x090f15,metalness:.45,roughness:.72}));
+  roof.position.y=12.4;scene.add(roof);
+  for(let i=0;i<6;i++){
+    const beam=new THREE.Mesh(new THREE.BoxGeometry(44,.12,.13),new THREE.MeshStandardMaterial({color:0x52606d,metalness:.72,roughness:.34}));
+    beam.position.set(0,11.7,-18+i*7.2);scene.add(beam);
+  }
+  for(let i=0;i<8;i++){
+    const x=-16+i*(32/7);
+    const housing=new THREE.Mesh(new THREE.BoxGeometry(1.2,.2,.48),new THREE.MeshStandardMaterial({color:0x202a32,metalness:.55,roughness:.34}));
+    housing.position.set(x,11.95,0);scene.add(housing);
+    const lamp=new THREE.SpotLight(0xffe6cb,95,34,Math.PI/4,.65,1.1);
+    lamp.position.set(x,11.5,0);lamp.target.position.set(x,0,0);scene.add(lamp,lamp.target);
   }
   return court;
 }
@@ -125,6 +201,7 @@ export default function TestCourt3D({ player, onExit }) {
   const [status,setStatus]=useState("READY");
   const [action,setAction]=useState("IDLE");
   const [help,setHelp]=useState(true);
+  const [renderError,setRenderError]=useState("");
   const [inputMode,setInputMode]=useState(()=>((navigator.maxTouchPoints>0 && window.matchMedia?.("(pointer: coarse)").matches) ? "touch" : "keyboard"));
 
   useEffect(()=>{
@@ -141,23 +218,33 @@ export default function TestCourt3D({ player, onExit }) {
     let disposed=false, raf=0, mixer=null, activeAction=null, playerRoot=null, rig=null, clips=[], lastStatus="", bones=[];
     const clock=new THREE.Clock();
     const scene=new THREE.Scene();
-    scene.background=new THREE.Color(0x111820);
-    scene.fog=new THREE.Fog(0x111820,34,78);
-    const camera=new THREE.PerspectiveCamera(48,1,.1,120);
-    const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+    scene.background=new THREE.Color(0x101923);
+    scene.fog=new THREE.Fog(0x101923,48,105);
+    const camera=new THREE.PerspectiveCamera(80,1,.1,180);
+    const touchDevice=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
+    let renderer;
+    try {
+      renderer=new THREE.WebGLRenderer({antialias:!touchDevice,alpha:false,powerPreference:"high-performance",failIfMajorPerformanceCaveat:false});
+    } catch(error) {
+      console.error("Courtside could not create a WebGL renderer",error);
+      setRenderError("3D graphics could not start on this browser. Try reloading the court or opening it in a browser with WebGL enabled.");
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,touchDevice?1.25:1.5));
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=1.28;
+    renderer.toneMappingExposure=1.18;
+    renderer.setClearColor(0x101923,1);
     host.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xe5efff,0x443021,2.2));
-    const key=new THREE.DirectionalLight(0xffe8d2,4.0); key.position.set(-7,13,5); key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.camera.left=-20; key.shadow.camera.right=20; key.shadow.camera.top=20; key.shadow.camera.bottom=-20; scene.add(key);
-    const fill=new THREE.DirectionalLight(0xb7d6ff,1.65); fill.position.set(8,8,-8); scene.add(fill);
+    scene.add(new THREE.HemisphereLight(0xe7f0ff,0x493021,2.65));
+    const key=new THREE.DirectionalLight(0xffe8d2,3.25); key.position.set(-8,16,7); key.castShadow=true; key.shadow.mapSize.set(touchDevice?1024:1536, touchDevice?1024:1536); key.shadow.camera.left=-22; key.shadow.camera.right=22; key.shadow.camera.top=22; key.shadow.camera.bottom=-22; scene.add(key);
+    const fill=new THREE.DirectionalLight(0xb7d6ff,1.9); fill.position.set(10,10,-10); scene.add(fill);
+    const rimLight=new THREE.DirectionalLight(0xffc1aa,1.35);rimLight.position.set(0,9,18);scene.add(rimLight);
     for(let i=0;i<6;i++){const l=new THREE.SpotLight(0xffffff,125,38,Math.PI/5,.72,1.2);l.position.set(-11+i*4.4,8,0);l.target.position.set(-11+i*4.4,0,0);scene.add(l,l.target);}
-    const floorShadow=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x090d11,roughness:1}));
+    const floorShadow=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111820,roughness:1}));
     floorShadow.rotation.x=-Math.PI/2;floorShadow.position.y=-.08;floorShadow.receiveShadow=true;scene.add(floorShadow);
     makeCourt(scene);
 
@@ -165,8 +252,11 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.05,8,16),new THREE.MeshStandardMaterial({color:player.skinTone||0x805640,roughness:.8}));
     fallback.position.y=1.05; fallback.castShadow=true; playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:0,cameraHeading:0,cameraEnd:1,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:0,cameraYaw:0,inputYaw:0,dribble:false,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
+    const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
+    camera.position.set(0,initialPortrait?13.2:8.8,state.z+(initialPortrait?12.2:9.2));
+    camera.lookAt(0,1.1,state.z-(initialPortrait?6.2:5.2));
     const loader=new GLTFLoader();
     loader.load(MODEL_URL,gltf=>{
       if(disposed)return;
@@ -213,6 +303,8 @@ export default function TestCourt3D({ player, onExit }) {
     const keyDown=e=>{
       const key=e.key.toLowerCase();
       if([" ","arrowup","arrowdown","arrowleft","arrowright"].includes(key))e.preventDefault();
+      const movementKeys=["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"];
+      if(movementKeys.includes(key)&&![...down].some(k=>movementKeys.includes(k)))state.inputYaw=state.cameraYaw;
       down.add(key);
       if(key===" "){state.dribble=!state.dribble;state.pose=state.dribble?"dribble":"idle";state.poseTime=0;setAction(state.dribble?"DRIBBLING":"IDLE");}
       if(key==="e"&&!state.shot){state.pose="shoot";state.poseTime=0;state.shot=true;state.shotTime=0;state.ballOwned=false;state.ballVelocity.set(-Math.sin(state.heading)*8.5,5.4,-Math.cos(state.heading)*8.5);setAction("JUMP SHOT");}
@@ -221,22 +313,29 @@ export default function TestCourt3D({ player, onExit }) {
       if(key==="j"){state.heading+=.85;state.pose="cross";state.poseTime=0;setAction("CROSSOVER");}
       if(key==="h")setHelp(v=>!v);
     };
-    const keyUp=e=>down.delete(e.key.toLowerCase());
+    const keyUp=e=>{
+      down.delete(e.key.toLowerCase());
+      const movementKeys=["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"];
+      if(![...down].some(k=>movementKeys.includes(k)))state.inputYaw=state.cameraYaw;
+    };
     window.addEventListener("keydown",keyDown);
     window.addEventListener("keyup",keyUp);
 
-    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<1?62:48;camera.updateProjectionMatrix();};
+    const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<.58?80:w/h<.9?74:58;camera.updateProjectionMatrix();};
     const observer=new ResizeObserver(resize);observer.observe(host);resize();
 
     const animate=()=>{
       const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
-      const forward=(down.has("w")||down.has("arrowup")?1:0)-(down.has("s")||down.has("arrowdown")?1:0)+state.moveZ;
+      const forward=(down.has("w")||down.has("arrowup")?1:0)-(down.has("s")||down.has("arrowdown")?1:0)-state.moveZ;
       const sideways=(down.has("d")||down.has("arrowright")?1:0)-(down.has("a")||down.has("arrowleft")?1:0)+state.moveX;
-      const moving=Math.abs(forward)+Math.abs(sideways)>.05;
+      const moving=Math.hypot(forward,sideways)>.05;
       const sprint=down.has("shift")||state.sprint;
       const speed=sprint?7.3:4.5;
       const len=Math.hypot(sideways,forward)||1;
-      const targetX=(sideways/len)*speed,targetZ=(-forward/len)*speed;
+      const inputRightX=Math.cos(state.inputYaw),inputRightZ=-Math.sin(state.inputYaw);
+      const inputForwardX=-Math.sin(state.inputYaw),inputForwardZ=-Math.cos(state.inputYaw);
+      const targetX=((inputRightX*sideways+inputForwardX*forward)/len)*speed;
+      const targetZ=((inputRightZ*sideways+inputForwardZ*forward)/len)*speed;
       state.vx=THREE.MathUtils.damp(state.vx,targetX, moving?11:7,dt);
       state.vz=THREE.MathUtils.damp(state.vz,targetZ,moving?11:7,dt);
       state.x=THREE.MathUtils.clamp(state.x+state.vx*dt,-6.5,6.5);
@@ -293,18 +392,30 @@ export default function TestCourt3D({ player, onExit }) {
         if(ball.position.y<.24){ball.position.y=.24;state.ballVelocity.y=Math.abs(state.ballVelocity.y)*.48;state.ballVelocity.x*=.72;state.ballVelocity.z*=.72;}
         if(state.shotTime>2.5){state.shot=false;state.ballOwned=true;state.ballVelocity.set(0,0,0);state.pose=state.dribble?"dribble":"idle";setAction("IDLE");}
       }
-      // 2K-style practice camera: elevated sideline view with broad court
-      // coverage. It changes ends only when the player commits toward the other
-      // basket, rather than rotating with every turn or lateral movement.
-      if(Math.abs(state.vz)>1.05) state.cameraEnd=state.vz<0?1:-1;
-      const cameraSide=state.cameraEnd;
-      // Keep the basket-to-basket axis in front of the player. The camera sits
-      // behind the attacking direction, not out on the sideline.
-      const desiredCamera=new THREE.Vector3(state.x*.28,10.5,state.z+cameraSide*11.5);
-      const look=new THREE.Vector3(state.x*.12,0.8,state.z-cameraSide*8.5);
-      camera.position.lerp(desiredCamera,1-Math.exp(-2.8*dt));
+      // 2K-inspired elevated follow camera. It stays behind the direction
+      // of travel, then sweeps around the player when they reverse down court.
+      if(moving&&Math.hypot(state.vx,state.vz)>.55){
+        const desiredYaw=Math.atan2(state.vx,-state.vz);
+        const yawDelta=Math.atan2(Math.sin(desiredYaw-state.cameraYaw),Math.cos(desiredYaw-state.cameraYaw));
+        state.cameraYaw+=yawDelta*(1-Math.exp(-2.15*dt));
+      }
+      const cameraForward=new THREE.Vector3(-Math.sin(state.cameraYaw),0,-Math.cos(state.cameraYaw));
+      const cameraRight=new THREE.Vector3(Math.cos(state.cameraYaw),0,-Math.sin(state.cameraYaw));
+      const portrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
+      const cameraDistance=portrait?12.2:9.4;
+      const cameraHeight=portrait?13.2:8.8;
+      const lookAhead=portrait?6.2:5.4;
+      const desiredCamera=new THREE.Vector3(state.x, cameraHeight, state.z).addScaledVector(cameraForward,-cameraDistance);
+      const look=new THREE.Vector3(state.x,1.15,state.z).addScaledVector(cameraForward,lookAhead);
+      camera.position.lerp(desiredCamera,1-Math.exp(-3.2*dt));
       camera.lookAt(look);
-      renderer.render(scene,camera);
+      try {
+        renderer.render(scene,camera);
+      } catch(error) {
+        console.error("Courtside render loop failed",error);
+        setRenderError("The 3D court stopped rendering. Reload the practice court to try again.");
+        return;
+      }
       raf=requestAnimationFrame(animate);
     };
     const gltfClipName=(term)=>clips.find(c=>c.name.toLowerCase().includes(term))||null;
@@ -329,7 +440,7 @@ export default function TestCourt3D({ player, onExit }) {
     if(knob)knob.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;
   };
   const releaseJoystick=(e)=>{
-    const g=gameRef.current;if(g){g.state.moveX=0;g.state.moveZ=0;}
+    const g=gameRef.current;if(g){g.state.moveX=0;g.state.moveZ=0;g.state.inputYaw=g.state.cameraYaw;}
     const knob=e.currentTarget.querySelector(".court3d-stick-knob");
     if(knob)knob.style.transform="translate(0,0)";
   };
@@ -338,14 +449,15 @@ export default function TestCourt3D({ player, onExit }) {
     <div className="court3d-topbar"><div className="court3d-brand"><b>COURTSIDE</b><span>LAB / 3D PLAYER TEST</span></div><button onClick={onExit}>← EXIT COURT</button></div>
     <div className="court3d-hud"><div><span>MYCAREER TEST</span><b>{player.name}</b><small>{player.position} · {player.overall} OVR · #{player.jerseyNumber}</small></div><div className="court3d-readout"><b>{status}</b><span>{action}</span></div><button className="court3d-help-toggle" onClick={()=>setHelp(v=>!v)}>CONTROLS {help?"−":"+"}</button></div>
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
+    {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
     {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>SPACE</b> DRIBBLE</span><span><b>J</b> CROSSOVER</span><span><b>E</b> SHOOT</span><span><b>F</b> LAYUP</span><span><b>Q</b> PASS</span></div>}
     <div className="court3d-mobile">
-      <div className="court3d-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveJoystick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveJoystick(e);}} onPointerUp={releaseJoystick} onPointerCancel={releaseJoystick}>
+      <div className="court3d-joystick" onPointerDown={e=>{const g=gameRef.current;if(g)g.state.inputYaw=g.state.cameraYaw;e.currentTarget.setPointerCapture(e.pointerId);moveJoystick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveJoystick(e);}} onPointerUp={releaseJoystick} onPointerCancel={releaseJoystick}>
         <span className="court3d-stick-knob"/>
         <small>MOVE</small>
       </div>
       <div className="court3d-mobile-actions">
-        <button className="court3d-action-sprint" onPointerDown={()=>{const g=gameRef.current;if(g)g.state.sprint=true;}} onPointerUp={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}} onPointerLeave={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}}>SPRINT</button>
+        <button className="court3d-action-sprint" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);const g=gameRef.current;if(g)g.state.sprint=true;}} onPointerUp={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}} onPointerCancel={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}}>SPRINT</button>
         <button onClick={()=>actionKey(" ")}>DRIBBLE</button>
         <button onClick={()=>actionKey("j")}>CROSS</button>
         <button className="court3d-action-shoot" onClick={()=>actionKey("e")}>SHOOT</button>
@@ -353,6 +465,6 @@ export default function TestCourt3D({ player, onExit }) {
         <button onClick={()=>actionKey("q")}>PASS</button>
       </div>
     </div>
-    <div className="court3d-footnote">PROTOTYPE BUILD · GAMEPLAY PHYSICS AND ANIMATION ARE BEING ITERATED</div>
+    <div className="court3d-footnote"><span className="court3d-live-dot"/> PRACTICE FACILITY <i/> CAMERA FOLLOW <i/> TOUCH CONTROLS ACTIVE</div>
   </div>;
 }
