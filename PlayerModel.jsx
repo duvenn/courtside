@@ -5,14 +5,15 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const PLAYER_GLB = "/models/courtside-player.glb";
 
-function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", includeBall = true, hairStyle = "short-curls") {
+function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", includeBall = true, hairStyle = "short-curls", jerseyColor = "#c93635", shortsColor = "#202a35", shoeColor = "#e8e5dc", sockColor = "#f2e9dc") {
   const group = new THREE.Group();
   const skin = new THREE.MeshStandardMaterial({ color: skinTone, roughness: 0.82 });
-  const jersey = new THREE.MeshStandardMaterial({ color: 0xc93635, roughness: 0.72 });
+  const jersey = new THREE.MeshStandardMaterial({ color: jerseyColor, roughness: 0.72 });
   const trim = new THREE.MeshStandardMaterial({ color: 0xf2e9dc, roughness: 0.7 });
-  const shorts = new THREE.MeshStandardMaterial({ color: 0x202a35, roughness: 0.8 });
-  const shoes = new THREE.MeshStandardMaterial({ color: 0xe8e5dc, roughness: 0.65 });
+  const shorts = new THREE.MeshStandardMaterial({ color: shortsColor, roughness: 0.8 });
+  const shoes = new THREE.MeshStandardMaterial({ color: shoeColor, roughness: 0.65 });
   const hair = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.95 });
+  const socks = new THREE.MeshStandardMaterial({ color: sockColor, roughness: 0.9 });
   const ballMat = new THREE.MeshStandardMaterial({ color: 0xc87532, roughness: 0.8 });
   const seam = new THREE.MeshStandardMaterial({ color: 0x211a16, roughness: 0.9 });
 
@@ -75,8 +76,8 @@ function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor
   capsule("left shin", [-0.22,1.17,0.015], [-0.24,0.38,0.03], 0.105, skin);
   capsule("right thigh", [0.19,1.83,0], [0.22,1.17,0.015], 0.145, skin);
   capsule("right shin", [0.22,1.17,0.015], [0.24,0.38,0.03], 0.105, skin);
-  capsule("left sock", [-0.24,0.39,0.02], [-0.24,0.66,0.02], 0.105, trim);
-  capsule("right sock", [0.24,0.39,0.02], [0.24,0.66,0.02], 0.105, trim);
+  capsule("left sock", [-0.24,0.39,0.02], [-0.24,0.66,0.02], 0.105, socks);
+  capsule("right sock", [0.24,0.39,0.02], [0.24,0.66,0.02], 0.105, socks);
   sphere("left sneaker", -0.27, 0.19, 0.11, 0.2, 0.12, 0.34, shoes);
   sphere("right sneaker", 0.27, 0.19, 0.11, 0.2, 0.12, 0.34, shoes);
   sphere("left sole", -0.27, 0.112, 0.13, 0.205, 0.035, 0.345, trim);
@@ -120,7 +121,11 @@ export function createFallbackCourtPlayer(player = {}) {
     player.jerseyNumber || "23",
     player.hairColor || "#171514",
     false,
-    player.hairStyle || "short-curls"
+    player.hairStyle || "short-curls",
+    player.jerseyColor || "#c93635",
+    player.shortsColor || "#202a35",
+    player.shoeColor || "#e8e5dc",
+    player.sockColor || "#f2e9dc"
   );
   const bounds = new THREE.Box3().setFromObject(fallback);
   const height = bounds.getSize(new THREE.Vector3()).y || 4.05;
@@ -181,7 +186,7 @@ function createCourtsideIdle(player) {
   };
 }
 
-export default function PlayerModel({ compact = false, skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", hairStyle = "short-curls" }) {
+export default function PlayerModel({ compact = false, skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", hairStyle = "short-curls", jerseyColor = "#b92f32", shortsColor = "#171c22", shoeColor = "#f3f1eb", sockColor = "#f4f0e8" }) {
   const host = useRef(null);
 
   useEffect(() => {
@@ -247,7 +252,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
     observer.observe(element);
 
     // Show a locally generated fallback immediately; replace it only after the rig loads.
-    player = makeFallbackPlayer(skinTone, jerseyNumber, hairColor, true, hairStyle);
+    player = makeFallbackPlayer(skinTone, jerseyNumber, hairColor, true, hairStyle, jerseyColor, shortsColor, shoeColor, sockColor);
     scene.add(player);
     const fallbackPlayer = player;
 
@@ -280,7 +285,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
             if ("metalness" in mat) mat.metalness = 0;
           });
         });
-        addPlayerAppearance(player, { skinTone, jerseyNumber, hairColor, hairStyle, showBall: true });
+        addPlayerAppearance(player, { skinTone, jerseyNumber, hairColor, hairStyle, jerseyColor, shortsColor, shoeColor, sockColor, showBall: true });
         scene.add(player);
         if (gltf.animations?.length) {
           mixer = new THREE.AnimationMixer(player);
@@ -328,7 +333,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         }
       });
     };
-  }, [compact, skinTone, jerseyNumber, hairColor, hairStyle]);
+  }, [compact, skinTone, jerseyNumber, hairColor, hairStyle, jerseyColor, shortsColor, shoeColor, sockColor]);
 
   return <div className={compact ? "player-model player-model-compact" : "player-model"} ref={host} aria-label="Basketball player preview" />;
 }
