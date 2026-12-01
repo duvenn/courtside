@@ -253,6 +253,20 @@ export default function TestCourt3D({ player, onExit }) {
   },[player.skinTone,player.jerseyNumber]);
 
   const press=(key)=>{const g=gameRef.current;if(!g)return;g.state.moveX=key==="left"?-1:key==="right"?1:0;g.state.moveZ=key==="up"?-1:key==="down"?1:0;};
+  const moveJoystick=(e)=>{
+    const g=gameRef.current;if(!g)return;
+    const rect=e.currentTarget.getBoundingClientRect();
+    const dx=e.clientX-(rect.left+rect.width/2),dy=e.clientY-(rect.top+rect.height/2);
+    const radius=rect.width*.34,dist=Math.hypot(dx,dy),scale=dist>radius?radius/dist:1;
+    g.state.moveX=(dx*scale)/radius;g.state.moveZ=(dy*scale)/radius;
+    const knob=e.currentTarget.querySelector(".court3d-stick-knob");
+    if(knob)knob.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;
+  };
+  const releaseJoystick=(e)=>{
+    const g=gameRef.current;if(g){g.state.moveX=0;g.state.moveZ=0;}
+    const knob=e.currentTarget.querySelector(".court3d-stick-knob");
+    if(knob)knob.style.transform="translate(0,0)";
+  };
   const actionKey=(key)=>{window.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));};
   return <div className="court3d-screen">
     <div className="court3d-topbar"><div className="court3d-brand"><b>COURTSIDE</b><span>LAB / 3D PLAYER TEST</span></div><button onClick={onExit}>← EXIT COURT</button></div>
@@ -260,13 +274,18 @@ export default function TestCourt3D({ player, onExit }) {
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {help&&<div className="court3d-controls-legend"><span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span><span><b>SPACE</b> DRIBBLE</span><span><b>J</b> CROSSOVER</span><span><b>E</b> SHOOT</span><span><b>F</b> LAYUP</span><span><b>Q</b> PASS</span></div>}
     <div className="court3d-mobile">
-      <div className="court3d-dpad">
-        <button onPointerDown={()=>press("up")} onPointerUp={()=>press("")} onPointerLeave={()=>press("")}>↑</button>
-        <button onPointerDown={()=>press("left")} onPointerUp={()=>press("")} onPointerLeave={()=>press("")}>←</button>
-        <button onPointerDown={()=>press("down")} onPointerUp={()=>press("")} onPointerLeave={()=>press("")}>↓</button>
-        <button onPointerDown={()=>press("right")} onPointerUp={()=>press("")} onPointerLeave={()=>press("")}>→</button>
+      <div className="court3d-joystick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveJoystick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveJoystick(e);}} onPointerUp={releaseJoystick} onPointerCancel={releaseJoystick}>
+        <span className="court3d-stick-knob"/>
+        <small>MOVE</small>
       </div>
-      <div className="court3d-mobile-actions"><button onPointerDown={()=>{const g=gameRef.current;if(g)g.state.sprint=true;}} onPointerUp={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}} onPointerLeave={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}}>SPRINT</button><button onClick={()=>actionKey(" ")}>DRIBBLE</button><button onClick={()=>actionKey("j")}>CROSS</button><button onClick={()=>actionKey("e")}>SHOOT</button><button onClick={()=>actionKey("f")}>LAYUP</button></div>
+      <div className="court3d-mobile-actions">
+        <button className="court3d-action-sprint" onPointerDown={()=>{const g=gameRef.current;if(g)g.state.sprint=true;}} onPointerUp={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}} onPointerLeave={()=>{const g=gameRef.current;if(g)g.state.sprint=false;}}>SPRINT</button>
+        <button onClick={()=>actionKey(" ")}>DRIBBLE</button>
+        <button onClick={()=>actionKey("j")}>CROSS</button>
+        <button className="court3d-action-shoot" onClick={()=>actionKey("e")}>SHOOT</button>
+        <button onClick={()=>actionKey("f")}>LAYUP</button>
+        <button onClick={()=>actionKey("q")}>PASS</button>
+      </div>
     </div>
     <div className="court3d-footnote">PROTOTYPE BUILD · GAMEPLAY PHYSICS AND ANIMATION ARE BEING ITERATED</div>
   </div>;
