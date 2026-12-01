@@ -151,7 +151,7 @@ function App() {
     setCareerOpen(false);
   };
 
-  return {courtOpen ? <TestingCourt player={player} onExit={() => setCourtOpen(false)}/> : <div className="game-shell">
+  return courtOpen ? <TestingCourt player={player} onExit={() => setCourtOpen(false)}/> : <div className="game-shell">
     <header className="game-header">
       <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle navigation">
         {menuOpen ? <X size={20}/> : <Menu size={20}/>}
