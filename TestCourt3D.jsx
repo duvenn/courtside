@@ -55,20 +55,66 @@ function makeCourt(scene) {
     line(arcPts,paint,court);
     line([[-6.65,.03,side*13.35],[-6.65,.03,side*8.4]],paint,court);
     line([[6.65,.03,side*13.35],[6.65,.03,side*8.4]],paint,court);
-    // Backboard support, glass and rim.
-    const support = new THREE.Mesh(new THREE.BoxGeometry(.16,3.1,.16),new THREE.MeshStandardMaterial({color:0x33383c,metalness:.5,roughness:.4}));
-    support.position.set(0,1.55,side*13.55); court.add(support);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(1.85,1.05,.09),new THREE.MeshStandardMaterial({color:0xdce7e8,transparent:true,opacity:.72,roughness:.2,metalness:.1}));
-    board.position.set(0,3.55,side*13.12); board.castShadow=true; court.add(board);
-    const target = new THREE.Mesh(new THREE.BoxGeometry(.58,.38,.025),new THREE.MeshBasicMaterial({color:0xffffff,wireframe:true}));
-    target.position.set(0,3.25,side*13.055); court.add(target);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(.23,.025,10,40),new THREE.MeshStandardMaterial({color:0xe34c37,metalness:.45,roughness:.35}));
-    rim.rotation.x=Math.PI/2; rim.position.set(0,3.05,side*12.72); court.add(rim);
-    const netMat = new THREE.LineBasicMaterial({color:0xf4f0e8,transparent:true,opacity:.58});
-    for(let n=0;n<8;n++){
-      const a=n*Math.PI/4;
-      line([[Math.cos(a)*.22,3.02,side*12.72+Math.sin(a)*.22],[Math.cos(a)*.12,2.55,side*12.72+Math.sin(a)*.12]],netMat,court);
+    // Full backboard assembly: glass, target box, support arms, regulation rim and a woven net.
+    const hoop = new THREE.Group();
+    hoop.name = `COURTSIDE_HOOP_${side}`;
+    hoop.position.set(0,0,side*12.72);
+    court.add(hoop);
+    const steel = new THREE.MeshStandardMaterial({color:0x343a40,metalness:.72,roughness:.34});
+    const glass = new THREE.MeshPhysicalMaterial({color:0xd9e8ed,transparent:true,opacity:.22,roughness:.16,metalness:.08,transmission:.12,side:THREE.DoubleSide});
+    const white = new THREE.MeshStandardMaterial({color:0xf2f1eb,roughness:.52});
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.83,1.06,.075),glass);
+    board.position.set(0,3.55,side*.4); board.castShadow=true; hoop.add(board);
+    const boardFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.85,1.08,.08)),new THREE.LineBasicMaterial({color:0xf4f3ef}));
+    boardFrame.position.copy(board.position); hoop.add(boardFrame);
+    const targetFrame = new THREE.Group();
+    const targetBars = [
+      [0,3.25+0.19,side*.353,.58,.018,.018],
+      [0,3.25-0.19,side*.353,.58,.018,.018],
+      [-.29,3.25,side*.353,.018,.38,.018],
+      [.29,3.25,side*.353,.018,.38,.018]
+    ];
+    targetBars.forEach(([x,y,z,w,h,d])=>{const bar=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),white);bar.position.set(x,y,z);targetFrame.add(bar);});
+    hoop.add(targetFrame);
+    const support = new THREE.Mesh(new THREE.BoxGeometry(.16,3.1,.16),steel);
+    support.position.set(0,1.55,side*.83); hoop.add(support);
+    const brace = (a,b,radius=.035) => {
+      const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start);
+      const beam=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,delta.length(),10),steel);
+      beam.position.copy(start).add(end).multiplyScalar(.5);
+      beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+      hoop.add(beam);
+    };
+    brace([-.42,3.02,side*.03],[-.42,3.42,side*.39]);
+    brace([.42,3.02,side*.03],[.42,3.42,side*.39]);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(.23,.018,12,64),new THREE.MeshStandardMaterial({color:0xe64a36,metalness:.48,roughness:.28}));
+    rim.rotation.x=Math.PI/2; rim.position.set(0,3.05,0); rim.castShadow=true; hoop.add(rim);
+    const rimBraceMat = new THREE.MeshStandardMaterial({color:0x464b50,metalness:.72,roughness:.32});
+    const rimBrace = new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.42),rimBraceMat);
+    rimBrace.position.set(0,3.05,side*.22); hoop.add(rimBrace);
+    const netGroup = new THREE.Group();
+    netGroup.name = `NET_${side}`;
+    hoop.add(netGroup);
+    const netMat = new THREE.MeshStandardMaterial({color:0xf4f1e9,roughness:.86,side:THREE.DoubleSide});
+    const ringMat = new THREE.MeshStandardMaterial({color:0xd8d5cf,roughness:.9});
+    for(let n=0;n<16;n++){
+      const a=(n/16)*Math.PI*2;
+      const pts=[
+        new THREE.Vector3(Math.cos(a)*.218,3.035,Math.sin(a)*.218),
+        new THREE.Vector3(Math.cos(a)*.19,2.88,Math.sin(a)*.19),
+        new THREE.Vector3(Math.cos(a)*.15,2.69,Math.sin(a)*.15),
+        new THREE.Vector3(Math.cos(a)*.12,2.53,Math.sin(a)*.12)
+      ];
+      const cord=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),18,.0035,5,false),netMat);
+      netGroup.add(cord);
     }
+    [[3.0,.214],[2.85,.185],[2.68,.15],[2.53,.12]].forEach(([y,r])=>{
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.003,5,48),ringMat);
+      ring.rotation.x=Math.PI/2; ring.position.y=y; netGroup.add(ring);
+    });
+    hoop.userData.netGroup=netGroup;
+    court.userData.hoops = court.userData.hoops || [];
+    court.userData.hoops.push(hoop);
   });
   const centerLogo = new THREE.Mesh(new THREE.RingGeometry(1.15,1.2,64),new THREE.MeshBasicMaterial({color:0xf0dfc7,transparent:true,opacity:.6,side:THREE.DoubleSide}));
   centerLogo.rotation.x=-Math.PI/2; centerLogo.position.y=.035; court.add(centerLogo);
@@ -186,10 +232,10 @@ function makeBall() {
   const group=new THREE.Group();
   const orange=new THREE.MeshStandardMaterial({color:0xc87936,roughness:.78});
   const seam=new THREE.MeshStandardMaterial({color:0x2b211b,roughness:.9});
-  const sphere=new THREE.Mesh(new THREE.SphereGeometry(.24,32,24),orange);
+  const sphere=new THREE.Mesh(new THREE.SphereGeometry(.12,32,24),orange);
   sphere.castShadow=true; sphere.receiveShadow=true; group.add(sphere);
   [0,Math.PI/2].forEach(rot=>{
-    const t=new THREE.Mesh(new THREE.TorusGeometry(.242,.006,6,48),seam);
+    const t=new THREE.Mesh(new THREE.TorusGeometry(.122,.003,6,48),seam);
     t.rotation.y=rot; group.add(t);
   });
   const t=new THREE.Mesh(new THREE.TorusGeometry(.242,.006,6,48),seam);
@@ -222,7 +268,7 @@ export default function TestCourt3D({ player, onExit }) {
     const scene=new THREE.Scene();
     scene.background=new THREE.Color(0x101923);
     scene.fog=new THREE.Fog(0x101923,48,105);
-    const camera=new THREE.PerspectiveCamera(80,1,.1,180);
+    const camera=new THREE.PerspectiveCamera(64,1,.1,180);
     const touchDevice=window.matchMedia?.("(pointer: coarse)").matches||navigator.maxTouchPoints>0;
     let renderer;
     try {
@@ -248,13 +294,13 @@ export default function TestCourt3D({ player, onExit }) {
     for(let i=0;i<6;i++){const l=new THREE.SpotLight(0xffffff,125,38,Math.PI/5,.72,1.2);l.position.set(-11+i*4.4,8,0);l.target.position.set(-11+i*4.4,0,0);scene.add(l,l.target);}
     const floorShadow=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111820,roughness:1}));
     floorShadow.rotation.x=-Math.PI/2;floorShadow.position.y=-.08;floorShadow.receiveShadow=true;scene.add(floorShadow);
-    makeCourt(scene);
+    const court=makeCourt(scene);
 
     const playerGroup=new THREE.Group(); scene.add(playerGroup); playerRoot=playerGroup;
-    const fallback=new THREE.Mesh(new THREE.CapsuleGeometry(.36,1.05,8,16),new THREE.MeshStandardMaterial({color:player.skinTone||0x805640,roughness:.8}));
-    fallback.position.y=1.05; fallback.castShadow=true; playerGroup.add(fallback);
+    const fallback=createFallbackCourtPlayer(player);
+    playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:0,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,shot:false,shotTime:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:true,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,lastDribbleKey:"",lastDribbleAt:0,shot:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotCharge:0,chargeStart:0,isChargingShot:false,previousBallY:0,score:0,netPulse:0,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -380,7 +426,7 @@ export default function TestCourt3D({ player, onExit }) {
       if(moving){state.heading=Math.atan2(state.vx,-state.vz);const nextStatus=sprint?"SPRINTING":"MOVING";if(nextStatus!==lastStatus){lastStatus=nextStatus;setStatus(nextStatus);}}
       else if(!state.shot&&lastStatus!=="READY"){lastStatus="READY";setStatus("READY");}
       playerGroup.position.set(state.x,0,state.z);
-      playerGroup.rotation.y=state.heading;
+      playerGroup.rotation.y=state.heading+Math.PI;
       if(mixer){
         const next=moving?(sprint? "run":"walk"):"idle";
         const clip=gltfClipName(next);
