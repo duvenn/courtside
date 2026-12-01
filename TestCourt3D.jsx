@@ -630,7 +630,8 @@ export default function TestCourt3D({ player, onExit }) {
       const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
       const forward=(down.has("w")||down.has("arrowup")?1:0)-(down.has("s")||down.has("arrowdown")?1:0)-state.moveZ;
       const sideways=(down.has("d")||down.has("arrowright")?1:0)-(down.has("a")||down.has("arrowleft")?1:0)+state.moveX;
-      const moving=Math.hypot(forward,sideways)>.05;
+      const shotPlant=state.isChargingShot||(state.shot&&(state.shotKind==="shoot"||state.shotKind==="pass"));
+      const moving=!shotPlant&&Math.hypot(forward,sideways)>.05;
       let sprint=(down.has("shift")||state.sprint)&&state.stamina>0;
       if(sprint)state.stamina=Math.max(0,state.stamina-dt*8.5);
       else state.stamina=Math.min(100,state.stamina+dt*6.5);
@@ -654,8 +655,8 @@ export default function TestCourt3D({ player, onExit }) {
       const len=Math.hypot(sideways,forward)||1;
       const inputRightX=Math.cos(state.inputYaw),inputRightZ=-Math.sin(state.inputYaw);
       const inputForwardX=-Math.sin(state.inputYaw),inputForwardZ=-Math.cos(state.inputYaw);
-      const targetX=state.isChargingShot?0:((inputRightX*sideways+inputForwardX*forward)/len)*speed;
-      const targetZ=state.isChargingShot?0:((inputRightZ*sideways+inputForwardZ*forward)/len)*speed;
+      const targetX=shotPlant?0:((inputRightX*sideways+inputForwardX*forward)/len)*speed;
+      const targetZ=shotPlant?0:((inputRightZ*sideways+inputForwardZ*forward)/len)*speed;
       state.vx=THREE.MathUtils.damp(state.vx,targetX,moving?10:7.5,dt);
       state.vz=THREE.MathUtils.damp(state.vz,targetZ,moving?10:7.5,dt);
       state.x=THREE.MathUtils.clamp(state.x+state.vx*dt,-6.5,6.5);
