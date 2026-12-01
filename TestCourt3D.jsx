@@ -390,6 +390,13 @@ export default function TestCourt3D({ player, onExit }) {
       const start=new THREE.Vector3(state.x,(kind==="layup"?1.32:1.36)+state.jumpPower*.72,state.z)
         .addScaledVector(right,.34*state.handSide)
         .addScaledVector(forward,.22);
+      const releaseHand=state.handSide>0?rightHandBone:leftHandBone;
+      if(releaseHand&&rig){
+        rig.updateWorldMatrix(true,true);
+        start.copy(releaseHand.getWorldPosition(new THREE.Vector3()));
+        start.addScaledVector(forward,.11);
+        start.y+=kind==="layup"?.04:.015;
+      }
       let target;
       let flightTime;
       let quality=1;
@@ -832,9 +839,17 @@ export default function TestCourt3D({ player, onExit }) {
         if(state.spinTimer>0)ballHeight=.28+.50*Math.abs(Math.sin((1-state.spinTimer/(state.spinDuration||.58))*state.spinAngle));
         ball.position.set(
           state.x+right.x*ballSide+forwardBall.x*ballForward,
-          ballHeight,
+          ballHeight+jumpHeight,
           state.z+right.z*ballSide+forwardBall.z*ballForward
         );
+        const activeHandBone=state.handSide>0?rightHandBone:leftHandBone;
+        if(activeHandBone&&rig){
+          rig.updateWorldMatrix(true,true);
+          const handAnchor=activeHandBone.getWorldPosition(new THREE.Vector3());
+          handAnchor.y-=.12;
+          const handBlend=state.dribble?.12+Math.pow(bounce,1.35)*.76:.88;
+          ball.position.lerp(handAnchor,handBlend);
+        }
         ball.rotation.x+=dt*(state.dribble?11:1.2);
         ball.rotation.z+=dt*(state.dribble?3.2:.45);
       }else if(state.shot){
@@ -867,16 +882,32 @@ export default function TestCourt3D({ player, onExit }) {
         }
 
         if(state.shotKind!=="pass"&&!state.shotScored){
-          const dx=ball.position.x, dz=ball.position.z-hoopZ;
+          // Resolve the rim as a 3D torus instead of an XZ-only radial bounce.
+          const dx=ball.position.x;
+          const dz=ball.position.z-hoopZ;
           const radial=Math.hypot(dx,dz);
-          if(Math.abs(ball.position.y-3.02)<.13&&radial>.095&&radial<.36){
-            const normal=new THREE.Vector3(dx/(radial||1),0,dz/(radial||1));
-            const speedInto=state.ballVelocity.dot(normal);
-            if(speedInto<0){
-              ball.position.addScaledVector(normal,.025);
-              state.ballVelocity.addScaledVector(normal,-1.55*speedInto);
-              state.ballVelocity.y=Math.max(state.ballVelocity.y,1.05);
-              setAction("RIM OUT");
+          const radialSafe=Math.max(radial,.0001);
+          const ringRadius=.23;
+          const ringY=3.05;
+          const ballRadius=.12;
+          const rimTube=.018;
+          const radialDelta=radial-ringRadius;
+          const verticalDelta=ball.position.y-ringY;
+          const distanceToRing=Math.hypot(radialDelta,verticalDelta);
+          const collisionRadius=ballRadius+rimTube;
+          if(distanceToRing<collisionRadius){
+            const normal=new THREE.Vector3(
+              (dx/radialSafe)*radialDelta,
+              verticalDelta,
+              (dz/radialSafe)*radialDelta
+            ).normalize();
+            const intoRim=state.ballVelocity.dot(normal);
+            if(intoRim<0){
+              const penetration=collisionRadius-distanceToRing;
+              ball.position.addScaledVector(normal,penetration+.001);
+              state.ballVelocity.addScaledVector(normal,-1.72*intoRim);
+              state.ballVelocity.multiplyScalar(.94);
+              setAction("RIM CONTACT");
             }
           }
         }
