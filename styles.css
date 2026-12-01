@@ -341,3 +341,17 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   .career-preview-player { height:82px; }
   .career-modal-foot { font-size:7px; letter-spacing:.7px; }
 }
+
+/* Player appearance controls */
+.career-modal { max-height: min(92vh, 820px); overflow-y: auto; overscroll-behavior: contain; }
+.career-appearance { display:grid; grid-template-columns: .8fr 1.2fr; gap:14px; align-items:end; }
+.career-field .number-input { max-width:100%; }
+.skin-tone-options { display:flex; align-items:center; gap:9px; min-height:48px; }
+.skin-tone-option { width:31px; height:31px; padding:0; border:2px solid rgba(255,255,255,.25); border-radius:50%; cursor:pointer; box-shadow:inset 0 0 0 2px rgba(0,0,0,.15); }
+.skin-tone-option.selected { outline:2px solid #f3f0e9; outline-offset:3px; border-color:#e14a46; }
+@media (max-width:600px) {
+  .career-modal { max-height: calc(100dvh - 24px); }
+  .career-appearance { grid-template-columns: .8fr 1.2fr; gap:10px; }
+  .skin-tone-options { gap:7px; }
+  .skin-tone-option { width:27px; height:27px; }
+}
