@@ -102,6 +102,15 @@ export default function TestCourt3D({ player, onExit }) {
   const [status,setStatus]=useState("READY");
   const [action,setAction]=useState("IDLE");
   const [help,setHelp]=useState(true);
+  const [inputMode,setInputMode]=useState(()=>((navigator.maxTouchPoints>0 && window.matchMedia?.("(pointer: coarse)").matches) ? "touch" : "keyboard"));
+
+  useEffect(()=>{
+    const onPointer=(event)=>{ if(event.pointerType==="touch") setInputMode("touch"); };
+    const onKey=(event)=>{ if(event.isTrusted && !["Shift","Control","Alt","Meta","CapsLock","Tab"].includes(event.key)) setInputMode("keyboard"); };
+    window.addEventListener("pointerdown",onPointer,{passive:true});
+    window.addEventListener("keydown",onKey);
+    return()=>{window.removeEventListener("pointerdown",onPointer);window.removeEventListener("keydown",onKey);};
+  },[]);
 
   useEffect(()=>{
     const host=mountRef.current;
@@ -268,7 +277,7 @@ export default function TestCourt3D({ player, onExit }) {
     if(knob)knob.style.transform="translate(0,0)";
   };
   const actionKey=(key)=>{window.dispatchEvent(new KeyboardEvent("keydown",{key,bubbles:true}));};
-  return <div className="court3d-screen">
+  return <div className="court3d-screen" data-input-mode={inputMode}>
     <div className="court3d-topbar"><div className="court3d-brand"><b>COURTSIDE</b><span>LAB / 3D PLAYER TEST</span></div><button onClick={onExit}>← EXIT COURT</button></div>
     <div className="court3d-hud"><div><span>MYCAREER TEST</span><b>{player.name}</b><small>{player.position} · {player.overall} OVR · #{player.jerseyNumber}</small></div><div className="court3d-readout"><b>{status}</b><span>{action}</span></div><button className="court3d-help-toggle" onClick={()=>setHelp(v=>!v)}>CONTROLS {help?"−":"+"}</button></div>
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
