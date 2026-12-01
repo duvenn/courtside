@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const PLAYER_GLB = "https://models.vinish.dev/animations/mannequin-man.glb";
+const PLAYER_GLB = "/models/courtside-player.glb";
 
 function makeFallbackPlayer() {
   const group = new THREE.Group();
