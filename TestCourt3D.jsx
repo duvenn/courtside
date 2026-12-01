@@ -428,6 +428,7 @@ export default function TestCourt3D({ player, onExit }) {
     const moveCross=(style="crossover")=>{
       if(!state.ballOwned||state.crossTimer>0)return;
       state.moveTimer=0;
+      state.poseHold=0;
       state.crossFrom=state.handSide;
       state.crossTo=-state.handSide;
       state.crossTimer=style==="behind-back"?.42:style==="explosive"?.31:style==="tween"?.44:.38;
@@ -448,6 +449,7 @@ export default function TestCourt3D({ player, onExit }) {
       const now=clock.elapsedTime;
       const moving=Math.hypot(state.vx,state.vz)>.5;
       const sprint=(state.sprint||down.has("shift"))&&state.stamina>0;
+      state.poseHold=0;
       const moveCost=key==="v"?13:key==="x"?10:8;
       if(state.adrenaline<moveCost){setAction("ADRENALINE LOW · RESET YOUR HANDLE");return;}
       state.adrenaline=Math.max(0,state.adrenaline-moveCost);
@@ -528,6 +530,7 @@ export default function TestCourt3D({ player, onExit }) {
     const switchBallHand=()=>{
       if(!state.ballOwned||state.shot||state.crossTimer>0)return;
       state.moveTimer=0;
+      state.poseHold=0;
       state.crossFrom=state.handSide;
       state.crossTo=-state.handSide;
       state.crossDuration=.24;
@@ -570,6 +573,7 @@ export default function TestCourt3D({ player, onExit }) {
           if(charge<.16){
             state.pose="pump-fake";
             state.poseTime=0;
+            state.poseHold=.38;
             setAction("PUMP FAKE");
           }else{
             launchBall(kind,charge);
@@ -692,6 +696,7 @@ export default function TestCourt3D({ player, onExit }) {
           if(/upperarm|shoulder/.test(name)){
             if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-.95:-.48;
             else if(state.pose==="gather")ox=activeHand?-.78:-.28;
+            else if(state.pose==="pump-fake")ox=activeHand?-.58:-.24;
             else if(state.pose==="pass")ox=activeHand?-.74:-.22;
             else if(state.pose==="protect")ox=activeHand?-.42:-.22;
             else if(state.pose==="dribble")ox=activeHand?-.38+dribbleLift*.09:-.07;
@@ -704,6 +709,7 @@ export default function TestCourt3D({ player, onExit }) {
           if(/forearm|lowerarm/.test(name)){
             if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-1.05:-.62;
             else if(state.pose==="gather")ox=activeHand?-.86:-.44;
+            else if(state.pose==="pump-fake")ox=activeHand?-.72:-.30;
             else if(state.pose==="pass")ox=activeHand?-.72:-.24;
             else if(state.pose==="protect")ox=activeHand?.28:-.18;
             else if(state.pose==="dribble")ox=activeHand?.26+(1-dribbleLift)*.34:.035;
