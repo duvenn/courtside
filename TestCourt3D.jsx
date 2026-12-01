@@ -455,13 +455,29 @@ export default function TestCourt3D({ player, onExit }) {
       );
       ball.position.copy(start);
     };
+    const getActiveBallSide=()=>{
+      if(state.crossTimer<=0)return state.handSide;
+      const progress=THREE.MathUtils.clamp(1-state.crossTimer/(state.crossDuration||.38),0,1);
+      const from=state.crossFrom;
+      const opposite=-Math.sign(from||state.handSide);
+      if(state.moveType==="double"){
+        if(progress<.5)return THREE.MathUtils.lerp(from,opposite,THREE.MathUtils.smoothstep(progress,0,.5));
+        return THREE.MathUtils.lerp(opposite,state.crossTo,THREE.MathUtils.smoothstep(progress,.5,1));
+      }
+      return THREE.MathUtils.lerp(from,state.crossTo,progress*progress*(3-2*progress));
+    };
     const moveCross=(style="crossover")=>{
-      if(!state.ballOwned||state.crossTimer>0)return;
+      if(!state.ballOwned||state.shot||state.isChargingShot)return;
+      // Let the next input interrupt an in-flight move. Start from the hand
+      // the ball is travelling toward so combos stay continuous.
+      const currentSide=getActiveBallSide();
+      const startHand=Math.sign(currentSide)||state.handSide;
+      state.handSide=startHand;
       state.moveTimer=0;
       state.poseHold=0;
-      state.crossFrom=state.handSide;
-      state.crossTo=-state.handSide;
-      state.crossTimer=style==="behind-back"?.42:style==="explosive"?.31:style==="tween"?.44:.38;
+      state.crossFrom=currentSide;
+      state.crossTo=style==="double"?startHand:-startHand;
+      state.crossTimer=style==="behind-back"?.42:style==="explosive"?.31:style==="tween"?.44:style==="double"?.56:.38;
       state.crossDuration=state.crossTimer;
       state.moveType=style;
       state.moveTimer=state.crossTimer;
@@ -472,11 +488,17 @@ export default function TestCourt3D({ player, onExit }) {
         state.vx+=forward.x*1.5;
         state.vz+=forward.z*1.5;
       }
-      setAction(style==="behind-back"?"BEHIND THE BACK":style==="explosive"?"EXPLOSIVE CROSS":"CROSSOVER");
+      const labels={"behind-back":"BEHIND THE BACK","explosive":"EXPLOSIVE CROSS","tween":"BETWEEN THE LEGS","double":"DOUBLE CROSSOVER","misdirection":"MISDIRECTION"};
+      setAction(labels[style]||"CROSSOVER");
     };
     const handleMove=(key)=>{
       if(!state.ballOwned||state.shot)return;
       const now=clock.elapsedTime;
+      if(state.crossTimer>0){
+        state.handSide=Math.sign(getActiveBallSide())||state.handSide;
+        state.crossTimer=0;
+        state.moveTimer=0;
+      }
       const moving=Math.hypot(state.vx,state.vz)>.5;
       const sprint=(state.sprint||down.has("shift"))&&state.stamina>0;
       state.poseHold=0;
@@ -665,7 +687,7 @@ export default function TestCourt3D({ player, onExit }) {
       const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
       const forward=(down.has("w")||down.has("arrowup")?1:0)-(down.has("s")||down.has("arrowdown")?1:0)-state.moveZ;
       const sideways=(down.has("d")||down.has("arrowright")?1:0)-(down.has("a")||down.has("arrowleft")?1:0)+state.moveX;
-      const shotPlant=state.isChargingShot||(state.shot&&(state.shotKind==="shoot"||state.shotKind==="pass"));
+      const shotPlant=(state.isChargingShot&&state.shotKind!=="layup")||(state.shot&&(state.shotKind==="shoot"||state.shotKind==="pass"));
       const moving=!shotPlant&&Math.hypot(forward,sideways)>.05;
       let sprint=(down.has("shift")||state.sprint)&&state.stamina>0;
       if(sprint)state.stamina=Math.max(0,state.stamina-dt*8.5);
@@ -683,7 +705,7 @@ export default function TestCourt3D({ player, onExit }) {
         }
       }
       const wasDribbling=state.dribble;
-      state.dribble=state.ballOwned&&(moving||state.dribbleMode);
+      state.dribble=state.ballOwned&&!state.isChargingShot&&(moving||state.dribbleMode);
       if(state.dribble&&!wasDribbling&&state.pose==="idle")state.pose="dribble";
       if(!state.dribble&&wasDribbling&&state.pose==="dribble")state.pose="idle";
       const speed=state.protect?2.35:sprint?7.15:4.2;
@@ -759,7 +781,7 @@ export default function TestCourt3D({ player, onExit }) {
         });
       }
       if(mixer){
-        const next=state.isChargingShot?"idle":moving?(sprint?"run":"walk"):"idle";
+        const next=state.isChargingShot&&state.shotKind!=="layup"?"idle":moving?(sprint?"run":"walk"):"idle";
         const clip=gltfClipName(next);
         if(clip&&state.anim!==clip.name){
           const a=mixer.clipAction(clip);
@@ -889,7 +911,13 @@ export default function TestCourt3D({ player, onExit }) {
         const forwardBall=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
         const crossProgress=state.crossTimer>0?1-state.crossTimer/(state.crossDuration||.38):1;
         const crossEase=crossProgress*crossProgress*(3-2*crossProgress);
-        const activeSide=state.crossTimer>0?THREE.MathUtils.lerp(state.crossFrom,state.crossTo,crossEase):state.handSide;
+        let activeSide=state.crossTimer>0?THREE.MathUtils.lerp(state.crossFrom,state.crossTo,crossEase):state.handSide;
+        if(state.crossTimer>0&&state.moveType==="double"){
+          const opposite=-Math.sign(state.crossFrom||state.handSide);
+          activeSide=crossProgress<.5
+            ?THREE.MathUtils.lerp(state.crossFrom,opposite,THREE.MathUtils.smoothstep(crossProgress,0,.5))
+            :THREE.MathUtils.lerp(opposite,state.crossTo,THREE.MathUtils.smoothstep(crossProgress,.5,1));
+        }
         let ballSide=state.dribble?activeSide*.52:activeSide*.36;
         let ballForward=state.dribble?.30:.20;
         if(state.protect){ballSide=-activeSide*.42;ballForward=-.10;}
