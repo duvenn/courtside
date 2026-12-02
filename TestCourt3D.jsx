@@ -741,7 +741,14 @@ export default function TestCourt3D({ player, onExit }) {
         }else beginShot("layup");
       }
       if(key==="q")launchBall("pass");
-      if(key==="j")moveCross("crossover");
+      if(key==="j"&&state.ballOwned&&!state.shot&&!state.isChargingShot){
+        state.dribbleMode=true;
+        state.moveType="size-up";
+        state.moveTimer=.82;
+        state.pose="dribble";
+        state.poseTime=0;
+        setAction("CONTROLLED SIZE-UP");
+      }
       if(key==="h")switchBallHand();
       if(key==="g"&&state.ballOwned){state.protect=true;state.pose="protect";setAction("QUICK PROTECT · SHIELD THE BALL");}
       if(key==="c"||key==="z"||key==="x"||key==="v")handleMove(key);
@@ -1119,6 +1126,10 @@ export default function TestCourt3D({ player, onExit }) {
         }
         if(state.moveType==="curry-slide"){ballSide=activeSide*.58;ballForward=-.12;}
         if(state.moveType==="misdirection"){ballSide=activeSide*.40;ballForward=.38;}
+        if(state.moveType==="size-up"){
+          ballSide=activeSide*(.34+.15*Math.sin(t*6.2));
+          ballForward=.35+.10*Math.cos(t*6.2);
+        }
         if(state.moveType==="hesi"||state.moveType==="moving-hesi"||state.moveType==="push-hesi")ballForward=.42;
         if(state.spinTimer>0){
           const p=1-state.spinTimer/(state.spinDuration||.58);
