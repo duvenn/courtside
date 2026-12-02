@@ -218,11 +218,12 @@ function makeCourt(scene) {
     const beam=new THREE.Mesh(new THREE.BoxGeometry(44,.12,.13),new THREE.MeshStandardMaterial({color:0x52606d,metalness:.72,roughness:.34}));
     beam.position.set(0,11.7,-18+i*7.2);scene.add(beam);
   }
-  for(let i=0;i<8;i++){
-    const x=-16+i*(32/7);
+  const ceilingLightCount=touchDevice?4:8;
+  for(let i=0;i<ceilingLightCount;i++){
+    const x=-16+i*(32/Math.max(1,ceilingLightCount-1));
     const housing=new THREE.Mesh(new THREE.BoxGeometry(1.2,.2,.48),new THREE.MeshStandardMaterial({color:0x202a32,metalness:.55,roughness:.34}));
     housing.position.set(x,11.95,0);scene.add(housing);
-    const lamp=new THREE.SpotLight(0xffe6cb,95,34,Math.PI/4,.65,1.1);
+    const lamp=new THREE.SpotLight(0xffe6cb,touchDevice?58:95,34,Math.PI/4,.65,1.1);
     lamp.position.set(x,11.5,0);lamp.target.position.set(x,0,0);scene.add(lamp,lamp.target);
   }
   return court;
@@ -248,7 +249,7 @@ export default function TestCourt3D({ player, onExit }) {
   const gameRef=useRef(null);
   const [status,setStatus]=useState("READY");
   const [action,setAction]=useState("IDLE");
-  const [help,setHelp]=useState(true);
+  const [help,setHelp]=useState(()=>!(navigator.maxTouchPoints>0 && window.matchMedia?.("(pointer: coarse)").matches));
   const [renderError,setRenderError]=useState("");
   const [shotMeter,setShotMeter]=useState(0);
   const [shotTempo,setShotTempo]=useState(100);
@@ -296,8 +297,8 @@ export default function TestCourt3D({ player, onExit }) {
       setRenderError("3D graphics could not start on this browser. Try reloading the court or opening it in a browser with WebGL enabled.");
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,touchDevice?1.25:1.5));
-    renderer.shadowMap.enabled=true;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,touchDevice?1:1.5));
+    renderer.shadowMap.enabled=!touchDevice;
     renderer.shadowMap.type=THREE.PCFSoftShadowMap;
     renderer.outputColorSpace=THREE.SRGBColorSpace;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -309,7 +310,12 @@ export default function TestCourt3D({ player, onExit }) {
     const key=new THREE.DirectionalLight(0xffe8d2,3.25); key.position.set(-8,16,7); key.castShadow=true; key.shadow.mapSize.set(touchDevice?1024:1536, touchDevice?1024:1536); key.shadow.camera.left=-22; key.shadow.camera.right=22; key.shadow.camera.top=22; key.shadow.camera.bottom=-22; scene.add(key);
     const fill=new THREE.DirectionalLight(0xb7d6ff,1.9); fill.position.set(10,10,-10); scene.add(fill);
     const rimLight=new THREE.DirectionalLight(0xffc1aa,1.35);rimLight.position.set(0,9,18);scene.add(rimLight);
-    for(let i=0;i<6;i++){const l=new THREE.SpotLight(0xffffff,125,38,Math.PI/5,.72,1.2);l.position.set(-11+i*4.4,8,0);l.target.position.set(-11+i*4.4,0,0);scene.add(l,l.target);}
+    const arenaLightCount=touchDevice?3:6;
+    for(let i=0;i<arenaLightCount;i++){
+      const x=-11+i*(22/Math.max(1,arenaLightCount-1));
+      const l=new THREE.SpotLight(0xffffff,touchDevice?78:125,38,Math.PI/5,.72,1.2);
+      l.position.set(x,8,0);l.target.position.set(x,0,0);scene.add(l,l.target);
+    }
     const floorShadow=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111820,roughness:1}));
     floorShadow.rotation.x=-Math.PI/2;floorShadow.position.y=-.08;floorShadow.receiveShadow=true;scene.add(floorShadow);
     const court=makeCourt(scene);
@@ -380,6 +386,21 @@ export default function TestCourt3D({ player, onExit }) {
     let controllerMoveActive=false;
     let controllerHandleReady=true;
     let lastChargePaint=0;
+    const releaseAllInputs=()=>{
+      down.clear();
+      state.moveX=0;state.moveZ=0;state.sprint=false;state.protect=false;
+      if(state.isChargingShot){
+        state.isChargingShot=false;state.shotCharge=0;setShotMeter(0);
+      }
+      if(state.pose==="protect"||state.pose==="gather"){
+        state.pose=state.ballOwned&&state.dribble?"dribble":"idle";
+        state.poseTime=0;
+      }
+      document.querySelectorAll(".court3d-stick-knob,.court3d-handle-knob").forEach(node=>{
+        node.style.transform="translate(0,0)";
+      });
+    };
+    const handleVisibilityChange=()=>{if(document.hidden)releaseAllInputs();};
     const beginShot=(kind="shoot")=>{
       if(!state.ballOwned||state.shot||state.isChargingShot)return;
       const hoopZ=state.attackDirection*12.72;
@@ -750,9 +771,11 @@ export default function TestCourt3D({ player, onExit }) {
     };
     window.addEventListener("keydown",keyDown);
     window.addEventListener("keyup",keyUp);
+    window.addEventListener("blur",releaseAllInputs);
+    document.addEventListener("visibilitychange",handleVisibilityChange);
 
     const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w/h<.58?84:w/h<.9?70:52;camera.updateProjectionMatrix();};
-    const observer=new ResizeObserver(resize);observer.observe(host);resize();
+    const observer=typeof ResizeObserver!=="undefined"?new ResizeObserver(resize):null;observer?.observe(host);window.addEventListener("resize",resize);resize();
 
     const animate=()=>{
       const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
@@ -779,7 +802,7 @@ export default function TestCourt3D({ player, onExit }) {
         state.sprint=!!controller.buttons?.[7]?.pressed;
 
         // Standard layout: A/Cross pass, B/Circle protect, X/Square shoot,
-        // Y/Triangle finish, LB/L1 switch hand, RB/R1 toggle controlled dribble.
+        // Y/Triangle finish, LB/L1 switch hand, RB/R1 size-up.
         const actions=[["q",0],["g",1],["e",2],["f",3]];
         actions.forEach(([key,index])=>{
           const pressed=!!controller.buttons?.[index]?.pressed;
@@ -791,11 +814,9 @@ export default function TestCourt3D({ player, onExit }) {
         [4,5].forEach((index)=>{
           const pressed=!!controller.buttons?.[index]?.pressed;
           const wasPressed=!!previousPadButtons.get(index);
-          if(pressed&&!wasPressed){
-            const key=index===4?"h":" ";
-            keyDown({key,preventDefault(){}});
-            if(index===5)keyUp({key});
-          }
+          const key=index===4?"h":"j";
+          if(pressed&&!wasPressed)keyDown({key,preventDefault(){}});
+          else if(!pressed&&wasPressed)keyUp({key});
           previousPadButtons.set(index,pressed);
         });
 
@@ -1326,8 +1347,9 @@ export default function TestCourt3D({ player, onExit }) {
     animate();
 
     return()=>{
-      disposed=true;cancelAnimationFrame(raf);observer.disconnect();
+      disposed=true;cancelAnimationFrame(raf);observer?.disconnect();window.removeEventListener("resize",resize);
       window.removeEventListener("keydown",keyDown);window.removeEventListener("keyup",keyUp);
+      window.removeEventListener("blur",releaseAllInputs);document.removeEventListener("visibilitychange",handleVisibilityChange);
       renderer.dispose();scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{if(m.map)m.map.dispose();m.dispose();});}});
       if(renderer.domElement.parentNode===host)host.removeChild(renderer.domElement);
     };
@@ -1376,9 +1398,8 @@ export default function TestCourt3D({ player, onExit }) {
         const move=Math.abs(x)>Math.abs(y)?(x>0?"c":"z"):(y>0?"x":"v");
         actionKey(move);
       }else{
-        // Tap the centre for a controlled size-up rather than using a
-        // seventh button that crowds the mobile action cluster.
-        actionKey(" ");
+        // Tap the centre to trigger the same size-up move as keyboard / controller.
+        actionKey("j");
       }
       g.state.handleX=0;g.state.handleY=0;
     }
@@ -1436,7 +1457,7 @@ export default function TestCourt3D({ player, onExit }) {
         <span><b>V / V×2</b> HALF SPIN / SHAMMGOD</span><span><b>SHIFT + LATERAL + V</b> CURRY SLIDE</span>
         <span><b>SHIFT + LATERAL + C/Z</b> MISDIRECTION</span><span><b>Z-X-C / C-X-Z</b> COMBO SPIN</span>
         <span><b>HOLD E</b> SHOOT / DRIVE LAYUP · <b>SPACE</b> STANDING DUNK · <b>SHIFT + SPACE</b> DRIVING DUNK</span>
-        <span><b>F</b> FINISH · <b>G</b> PROTECT · <b>H</b> SWITCH · <b>Q</b> PASS</span>
+        <span><b>F</b> FINISH · <b>G</b> PROTECT · <b>H</b> SWITCH · <b>J</b> SIZE-UP · <b>Q</b> PASS</span>
       </>}
     </div>}
     <div className="court3d-mobile">
@@ -1458,6 +1479,6 @@ export default function TestCourt3D({ player, onExit }) {
         </div>
       </div>
     </div>
-    <div className="court3d-footnote"><span className="court3d-live-dot"/> PRACTICE FACILITY <i/> CAMERA FOLLOW <i/> TOUCH CONTROLS ACTIVE</div>
+    <div className="court3d-footnote"><span className="court3d-live-dot"/> PRACTICE FACILITY <i/> CAMERA FOLLOW <i/> {inputMode==="touch"?"TOUCH CONTROLS":inputMode==="controller"?"CONTROLLER CONNECTED":"KEYBOARD CONTROLS"}</div>
   </div>;
 }
