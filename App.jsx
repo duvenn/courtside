@@ -100,14 +100,15 @@ function App() {
   const [draftJerseyColor, setDraftJerseyColor] = useState(player.jerseyColor || "#b92f32");
   const [draftShortsColor, setDraftShortsColor] = useState(player.shortsColor || "#171c22");
   const [draftShoeColor, setDraftShoeColor] = useState(player.shoeColor || "#f3f1eb");
+  const [draftSockColor, setDraftSockColor] = useState(player.sockColor || "#f4f0e8");
 
   useEffect(() => { setDevice(detectDevice()); }, []);
   useEffect(() => { try { localStorage.setItem("courtside-profiles", JSON.stringify(savedProfiles)); } catch (error) { console.warn("Could not save Courtside profiles", error); } }, [savedProfiles]);
 
-  const openCareer = () => { setDraftName(player.name === "ROOKIE" ? "" : player.name); setDraftPosition(player.position || "PG"); setDraftSkinTone(player.skinTone || "#805640"); setDraftHairColor(player.hairColor || "#171514"); setDraftHairStyle(player.hairStyle || "short-curls"); setDraftJerseyNumber(String(player.jerseyNumber || "23")); setDraftJerseyColor(player.jerseyColor || "#b92f32"); setDraftShortsColor(player.shortsColor || "#171c22"); setDraftShoeColor(player.shoeColor || "#f3f1eb"); setCareerOpen(true); setMenuOpen(false); };
+  const openCareer = () => { setDraftName(player.name === "ROOKIE" ? "" : player.name); setDraftPosition(player.position || "PG"); setDraftSkinTone(player.skinTone || "#805640"); setDraftHairColor(player.hairColor || "#171514"); setDraftHairStyle(player.hairStyle || "short-curls"); setDraftJerseyNumber(String(player.jerseyNumber || "23")); setDraftJerseyColor(player.jerseyColor || "#b92f32"); setDraftShortsColor(player.shortsColor || "#171c22"); setDraftShoeColor(player.shoeColor || "#f3f1eb"); setDraftSockColor(player.sockColor || "#f4f0e8"); setCareerOpen(true); setMenuOpen(false); };
   const savePlayer = (event) => {
     event.preventDefault();
-    const next = { ...player, name: draftName.trim().toUpperCase().slice(0, 14) || "ROOKIE", position: draftPosition, skinTone: draftSkinTone, hairColor: draftHairColor, hairStyle: draftHairStyle, jerseyNumber: draftJerseyNumber, jerseyColor: draftJerseyColor, shortsColor: draftShortsColor, shoeColor: draftShoeColor, overall: player.overall || 68, coins: player.coins || 1200 };
+    const next = { ...player, name: draftName.trim().toUpperCase().slice(0, 14) || "ROOKIE", position: draftPosition, skinTone: draftSkinTone, hairColor: draftHairColor, hairStyle: draftHairStyle, jerseyNumber: draftJerseyNumber, jerseyColor: draftJerseyColor, shortsColor: draftShortsColor, shoeColor: draftShoeColor, sockColor: draftSockColor, overall: player.overall || 68, coins: player.coins || 1200 };
     setPlayer(next);
     setSavedProfiles(current => ({ ...current, profiles: current.profiles.map(profile => profile.id === current.activeId ? { ...profile, label: next.name === "ROOKIE" ? profile.label : next.name, player: next } : profile) }));
     setCareerOpen(false);
@@ -117,7 +118,7 @@ function App() {
   const createProfile = () => {
     const profile = { id: makeId(), label: "PLAYER " + (savedProfiles.profiles.length + 1), player: { ...DEFAULT_PLAYER } };
     setSavedProfiles(current => ({ profiles: [...current.profiles, profile], activeId: profile.id }));
-    setPlayer(profile.player); setDraftName(""); setDraftPosition("PG"); setDraftSkinTone("#805640"); setDraftHairColor("#171514"); setDraftHairStyle("short-curls"); setDraftJerseyNumber("23"); setDraftJerseyColor("#b92f32"); setDraftShortsColor("#171c22"); setDraftShoeColor("#f3f1eb"); setProfileOpen(false); setCareerOpen(true);
+    setPlayer(profile.player); setDraftName(""); setDraftPosition("PG"); setDraftSkinTone("#805640"); setDraftHairColor("#171514"); setDraftHairStyle("short-curls"); setDraftJerseyNumber("23"); setDraftJerseyColor("#b92f32"); setDraftShortsColor("#171c22"); setDraftShoeColor("#f3f1eb"); setDraftSockColor("#f4f0e8"); setProfileOpen(false); setCareerOpen(true);
   };
 
   return courtOpen
@@ -231,8 +232,9 @@ function App() {
             <div className="career-field"><span>JERSEY COLOR</span><div className="kit-color-options">{[{value:"#b92f32",label:"COURTSIDE RED"},{value:"#2354a6",label:"ROYAL BLUE"},{value:"#202225",label:"BLACK"},{value:"#7042a0",label:"PURPLE"},{value:"#eeeeea",label:"WHITE"}].map(color => <button type="button" key={color.value} aria-label={color.label} title={color.label} className={draftJerseyColor === color.value ? "kit-color-option selected" : "kit-color-option"} style={{backgroundColor:color.value}} onClick={() => setDraftJerseyColor(color.value)}/>)}</div></div>
             <div className="career-field"><span>SHORTS</span><div className="kit-color-options">{[{value:"#171c22",label:"BLACK"},{value:"#dddddc",label:"WHITE"},{value:"#702528",label:"BURGUNDY"},{value:"#213a65",label:"NAVY"}].map(color => <button type="button" key={color.value} aria-label={color.label} title={color.label} className={draftShortsColor === color.value ? "kit-color-option selected" : "kit-color-option"} style={{backgroundColor:color.value}} onClick={() => setDraftShortsColor(color.value)}/>)}</div></div>
             <div className="career-field"><span>SHOES</span><div className="kit-color-options">{[{value:"#f3f1eb",label:"OFF WHITE"},{value:"#222326",label:"BLACK"},{value:"#c73632",label:"RED"},{value:"#2860af",label:"BLUE"},{value:"#cc8baa",label:"PINK"}].map(color => <button type="button" key={color.value} aria-label={color.label} title={color.label} className={draftShoeColor === color.value ? "kit-color-option selected" : "kit-color-option"} style={{backgroundColor:color.value}} onClick={() => setDraftShoeColor(color.value)}/>)}</div></div>
+            <div className="career-field"><span>SOCKS</span><div className="kit-color-options">{[{value:"#f4f0e8",label:"WHITE"},{value:"#202225",label:"BLACK"},{value:"#c73632",label:"RED"},{value:"#2860af",label:"BLUE"}].map(color => <button type="button" key={color.value} aria-label={color.label} title={color.label} className={draftSockColor === color.value ? "kit-color-option selected" : "kit-color-option"} style={{backgroundColor:color.value}} onClick={() => setDraftSockColor(color.value)}/>)}</div></div>
           </div>
-          <div className="career-preview"><div className="career-preview-player"><PlayerModelPreview compact skinTone={draftSkinTone} jerseyNumber={draftJerseyNumber} hairColor={draftHairColor} hairStyle={draftHairStyle} jerseyColor={draftJerseyColor} shortsColor={draftShortsColor} shoeColor={draftShoeColor}/></div><div><span>ROOKIE PROSPECT</span><b>{draftPosition} · 68 OVR</b><small>READY TO MAKE A NAME</small></div><strong>{draftJerseyNumber}</strong></div>
+          <div className="career-preview"><div className="career-preview-player"><PlayerModelPreview compact skinTone={draftSkinTone} jerseyNumber={draftJerseyNumber} hairColor={draftHairColor} hairStyle={draftHairStyle} jerseyColor={draftJerseyColor} shortsColor={draftShortsColor} shoeColor={draftShoeColor} sockColor={draftSockColor}/></div><div><span>ROOKIE PROSPECT</span><b>{draftPosition} · 68 OVR</b><small>READY TO MAKE A NAME</small></div><strong>{draftJerseyNumber}</strong></div>
           <button className="career-submit" type="submit">CREATE PLAYER <span>↗</span></button>
         </form>
         <div className="career-modal-foot"><span>PROFILE {savedProfiles.profiles.findIndex(p => p.id === savedProfiles.activeId) + 1} · SAVED ON THIS DEVICE</span><span>CS / MYCAREER 001</span></div>
