@@ -382,7 +382,16 @@ export default function TestCourt3D({ player, onExit }) {
     let lastChargePaint=0;
     const beginShot=(kind="shoot")=>{
       if(!state.ballOwned||state.shot||state.isChargingShot)return;
-      if(kind==="layup"&&Math.hypot(state.x,state.z-state.attackDirection*12.72)>5.8){
+      const hoopZ=state.attackDirection*12.72;
+      const basketVector=new THREE.Vector3(-state.x,0,hoopZ-state.z);
+      const basketDistance=basketVector.length();
+      const approachSpeed=Math.hypot(state.vx,state.vz);
+      const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+      const attackingBasket=basketDistance>.001&&forward.dot(basketVector.normalize())>.52;
+      // Hold-to-shoot is context-sensitive: while driving into the restricted
+      // area it gathers a layup, otherwise it gathers a jump shot.
+      if(kind==="shoot"&&basketDistance<5.8&&approachSpeed>1.05&&attackingBasket)kind="layup";
+      if(kind==="layup"&&basketDistance>5.8){
         setAction("TOO FAR · DRIVE CLOSER TO THE RIM");
         return;
       }
@@ -404,12 +413,12 @@ export default function TestCourt3D({ player, onExit }) {
       if(!state.ballOwned||state.shot)return;
       const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
       const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
-      state.jumpDuration=kind==="layup"?.48:.56;
-      state.jumpPower=kind==="layup"?.78:.46;
+      state.jumpDuration=kind==="dunk"?.52:kind==="layup"?.48:.56;
+      state.jumpPower=kind==="dunk"?.94:kind==="layup"?.78:.46;
       state.jumpTimer=state.jumpDuration;
-      state.poseHold=kind==="pass"?.32:.72;
+      state.poseHold=kind==="pass"?.32:.78;
       state.shotOrigin.set(state.x,0,state.z);
-      const start=new THREE.Vector3(state.x,(kind==="layup"?1.32:1.36)+state.jumpPower*.72,state.z)
+      const start=new THREE.Vector3(state.x,(kind==="dunk"?1.72:kind==="layup"?1.32:1.36)+state.jumpPower*(kind==="dunk"?.80:.72),state.z)
         .addScaledVector(right,.34*state.handSide)
         .addScaledVector(forward,.22);
       const releaseHand=state.handSide>0?rightHandBone:leftHandBone;
@@ -420,7 +429,7 @@ export default function TestCourt3D({ player, onExit }) {
         start.z=handPosition.z+forward.z*.11;
         // Keep the hand-derived release point, but lift it above the neutral
         // A-pose hand height into the jump-shot/layup gather window.
-        start.y=Math.max(start.y,handPosition.y+(kind==="layup"?.38:.34));
+        start.y=Math.max(start.y,handPosition.y+(kind==="dunk"?.66:kind==="layup"?.38:.34));
       }
       let target;
       let flightTime;
@@ -447,10 +456,10 @@ export default function TestCourt3D({ player, onExit }) {
         setShotTempo(Math.round(tempoQuality*100));
         const distance=Math.hypot(state.x,state.z-state.attackDirection*12.72);
         const aimError=(1-quality)*.54;
-        target=new THREE.Vector3(state.handSide*aimError,3.02,state.attackDirection*12.72);
-        flightTime=THREE.MathUtils.clamp(distance/(kind==="layup"?8.8:8.25),kind==="layup"?.58:.82,kind==="layup"?1.12:1.52);
+        target=new THREE.Vector3(state.handSide*aimError,kind==="dunk"?3.02:3.02,state.attackDirection*12.72);
+        flightTime=kind==="dunk"?.46:THREE.MathUtils.clamp(distance/(kind==="layup"?8.8:8.25),kind==="layup"?.58:.82,kind==="layup"?1.12:1.52);
       }
-      state.pose=kind==="pass"?"pass":kind==="layup"?"layup":"shoot";
+      state.pose=kind==="pass"?"pass":kind==="dunk"?"dunk":kind==="layup"?"layup":"shoot";
       state.poseTime=0;
       state.shot=true;
       state.shotTime=0;
@@ -462,8 +471,8 @@ export default function TestCourt3D({ player, onExit }) {
       state.ballOwned=false;
       state.isChargingShot=false;
       state.shotCharge=0;
-      setAction(kind==="pass"?"PASS RELEASE":quality>.92?"GREEN RELEASE · ON TEMPO":tempoQuality<.72?"OFF-TEMPO RELEASE":quality>.76?"GOOD RELEASE":"EARLY / LATE RELEASE");
-      if(kind!=="pass")setStatus(quality>.92?"GREEN":tempoQuality<.72?"OFF TEMPO":"SHOT");
+      setAction(kind==="pass"?"PASS RELEASE":kind==="dunk"?"DRIVING DUNK":quality>.92?"GREEN RELEASE · ON TEMPO":tempoQuality<.72?"OFF-TEMPO RELEASE":quality>.76?"GOOD RELEASE":"EARLY / LATE RELEASE");
+      if(kind!=="pass")setStatus(kind==="dunk"?"FINISH":quality>.92?"GREEN":tempoQuality<.72?"OFF TEMPO":"SHOT");
       state.ballVelocity.set(
         (target.x-start.x)/flightTime,
         (target.y-start.y+4.905*flightTime*flightTime)/flightTime,
@@ -658,12 +667,37 @@ export default function TestCourt3D({ player, onExit }) {
         setAction("SHOT CANCELLED · PLAY ON");
       }
       if(key===" "){
-        state.dribbleMode=!state.dribbleMode;
-        if(state.ballOwned&&!state.dribbleMode)state.pose="idle";
-        setAction(state.dribbleMode?"CONTROLLED DRIBBLE":"BALL GATHERED");
+        if(state.sprint||down.has("shift")){
+          const hoopZ=state.attackDirection*12.72;
+          const distance=Math.hypot(state.x,state.z-hoopZ);
+          const speed=Math.hypot(state.vx,state.vz);
+          const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+          const toHoop=new THREE.Vector3(-state.x,0,hoopZ-state.z);
+          const attacking=toHoop.length()>.001&&forward.dot(toHoop.normalize())>.38;
+          if(distance<4.25&&(speed<.75?distance<2.15:attacking)){
+            state.gatherApproachSpeed=speed;
+            state.gatherStridePhase=clock.elapsedTime*12;
+            launchBall("dunk");
+          }else{
+            setAction("DUNK ATTEMPT · GET CLOSER AND DRIVE AT THE RIM");
+          }
+        }else{
+          state.dribbleMode=!state.dribbleMode;
+          if(state.ballOwned&&!state.dribbleMode)state.pose="idle";
+          setAction(state.dribbleMode?"CONTROLLED DRIBBLE":"BALL GATHERED");
+        }
       }
       if(key==="e")beginShot("shoot");
-      if(key==="f")beginShot("layup");
+      if(key==="f"){
+        const hoopZ=state.attackDirection*12.72;
+        const distance=Math.hypot(state.x,state.z-hoopZ);
+        const speed=Math.hypot(state.vx,state.vz);
+        if((state.sprint||down.has("shift"))&&distance<4.25&&speed>.75){
+          state.gatherApproachSpeed=speed;
+          state.gatherStridePhase=clock.elapsedTime*12;
+          launchBall("dunk");
+        }else beginShot("layup");
+      }
       if(key==="q")launchBall("pass");
       if(key==="j")moveCross("crossover");
       if(key==="h")switchBallHand();
@@ -898,7 +932,8 @@ export default function TestCourt3D({ player, onExit }) {
           const isLeft=/_l$|left/.test(name);
           const activeHand=state.handSide>0?!isLeft:isLeft;
           if(/upperarm|shoulder/.test(name)){
-            if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-.95:-.48;
+            if(state.pose==="dunk")ox=activeHand?-1.32:-.94;
+            else if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-.95:-.48;
             else if(state.pose==="gather")ox=activeHand?-.78:-.28;
             else if(state.pose==="pump-fake")ox=activeHand?-.58:-.24;
             else if(state.pose==="pass")ox=activeHand?-.74:-.22;
@@ -911,7 +946,8 @@ export default function TestCourt3D({ player, onExit }) {
             else if(moving)ox=-Math.sin(t*(sprint?12:8.4))*.17;
           }
           if(/forearm|lowerarm/.test(name)){
-            if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-1.05:-.62;
+            if(state.pose==="dunk")ox=activeHand?-1.42:-1.02;
+            else if(state.pose==="shoot"||state.pose==="layup")ox=activeHand?-1.05:-.62;
             else if(state.pose==="gather")ox=activeHand?-.86:-.44;
             else if(state.pose==="pump-fake")ox=activeHand?-.72:-.30;
             else if(state.pose==="pass")ox=activeHand?-.72:-.24;
@@ -922,7 +958,10 @@ export default function TestCourt3D({ player, onExit }) {
             else if(state.pose==="stepback"||state.pose==="snatchback")ox=activeHand?-.38:0;
           }
           if(/hand/.test(name)){
-            if(state.pose==="shoot"||state.pose==="layup"){
+            if(state.pose==="dunk"){
+              ox=activeHand?-.48:-.18;
+              oy=activeHand?-.08:.02;
+            }else if(state.pose==="shoot"||state.pose==="layup"){
               ox=activeHand?-.30:-.08;
               oy=activeHand?.08:0;
             }else if(state.pose==="gather"){
@@ -936,7 +975,8 @@ export default function TestCourt3D({ player, onExit }) {
             }
           }
           if(/spine|chest/.test(name)){
-            if(state.pose==="shoot"||state.pose==="layup")ox=-.18;
+            if(state.pose==="dunk")ox=-.22;
+            else if(state.pose==="shoot"||state.pose==="layup")ox=-.18;
             else if(state.pose==="gather")ox=-.12;
             else if(state.pose==="dribble")ox=.10;
             else if(state.pose==="hesi")ox=-.08;
