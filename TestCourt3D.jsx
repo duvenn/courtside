@@ -853,7 +853,7 @@ export default function TestCourt3D({ player, onExit }) {
       }else if(controllerPadId!==null){
         previousPadButtons.forEach((pressed,index)=>{
           if(!pressed)return;
-          const keys={0:"q",1:"g",2:"e",3:"f",4:"h"};
+          const keys={0:"q",1:"g",2:"e",3:"f",4:"h",5:"j"};
           if(keys[index])keyUp({key:keys[index]});
         });
         previousPadButtons.clear();
