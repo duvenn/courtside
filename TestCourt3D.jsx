@@ -1375,6 +1375,10 @@ export default function TestCourt3D({ player, onExit }) {
       if(Math.hypot(x,y)>.34){
         const move=Math.abs(x)>Math.abs(y)?(x>0?"c":"z"):(y>0?"x":"v");
         actionKey(move);
+      }else{
+        // Tap the centre for a controlled size-up rather than using a
+        // seventh button that crowds the mobile action cluster.
+        actionKey(" ");
       }
       g.state.handleX=0;g.state.handleY=0;
     }
@@ -1413,7 +1417,7 @@ export default function TestCourt3D({ player, onExit }) {
         <span><b>LB / L1</b> SWITCH HAND · <b>RB / R1</b> SIZE-UP</span>
       </>:inputMode==="touch"?<>
         <span><b>LEFT STICK</b> MOVE · HOLD SPRINT TO BURST</span>
-        <span><b>RIGHT STICK LEFT / RIGHT</b> HAND-DEPENDENT HESI OR CROSS</span>
+        <span><b>HANDLE FLICK</b> HAND-DEPENDENT HESI / CROSS · <b>TAP CENTER</b> SIZE-UP</span>
         <span><b>RIGHT STICK UP / DOWN</b> STEPBACK OR HALF SPIN</span>
         <span><b>FLICK COMBOS</b> C/Z → X BEHIND BACK · V → C/Z TWEEN</span>
         <span><b>DOUBLE FLICK</b> X SNATCHBACK · V SHAMMGOD</span>
@@ -1444,7 +1448,7 @@ export default function TestCourt3D({ player, onExit }) {
           <button onClick={()=>actionKey("q")}>PASS</button>
           <button onClick={()=>actionKey("h")}>SWITCH</button>
           <button onPointerDown={e=>startHoldAction(e,"g")} onPointerUp={()=>endHoldAction("g")} onPointerCancel={()=>endHoldAction("g")}>PROTECT</button>
-          <button onClick={()=>actionKey(" ")}>SIZE-UP</button>
+
         </div>
       </div>
     </div>
