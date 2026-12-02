@@ -699,11 +699,15 @@ export default function TestCourt3D({ player, onExit }) {
       if(key==="e")beginShot("shoot");
       if(key==="f"){
         const hoopZ=state.attackDirection*12.72;
-        const distance=Math.hypot(state.x,state.z-hoopZ);
+        const toHoop=new THREE.Vector3(-state.x,0,hoopZ-state.z);
+        const distance=toHoop.length();
         const speed=Math.hypot(state.vx,state.vz);
+        const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+        const attacking=distance>.001&&forward.dot(toHoop.clone().normalize())>.30;
         const standingDunk=distance<2.15&&speed<.85;
-        const drivingDunk=(state.sprint||down.has("shift"))&&distance<4.25&&speed>.75;
+        const drivingDunk=(state.sprint||down.has("shift"))&&distance<4.25&&speed>.75&&attacking;
         if(standingDunk||drivingDunk){
+          if(standingDunk&&!attacking)state.heading=Math.atan2(-toHoop.x,-toHoop.z);
           state.gatherApproachSpeed=speed;
           state.gatherStridePhase=clock.elapsedTime*12;
           launchBall("dunk");
