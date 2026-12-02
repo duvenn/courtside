@@ -783,3 +783,112 @@ button:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Tablet and phone landscape: keep the practice HUD to one compact row.
+   Coarse pointers include iPads whose CSS viewport can sit just above 760px. */
+@media (pointer: coarse) and (orientation: landscape) {
+  .court3d-topbar {
+    height: 42px;
+    min-height: 42px;
+    padding: 0 12px;
+  }
+  .court3d-brand { gap: 8px; }
+  .court3d-brand b { font-size: 14px; }
+  .court3d-brand span { font-size: 6px; letter-spacing: .1em; }
+  .court3d-topbar button {
+    min-height: 29px;
+    padding: 0 9px;
+    font-size: 6px;
+  }
+  .court3d-hud {
+    top: 49px;
+    left: 10px;
+    right: 10px;
+    display: grid;
+    grid-template-columns: minmax(100px, 1.25fr) 50px minmax(82px, .9fr) minmax(90px, 1.1fr) auto;
+    grid-template-areas: "player score resources readout help";
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+  .court3d-player-info { gap: 2px; }
+  .court3d-player-info > span,
+  .court3d-player-info > small { font-size: 5px; }
+  .court3d-player-info > b { font-size: 13px; }
+  .court3d-score-card { min-height: 34px; }
+  .court3d-score-card small { font-size: 5px; }
+  .court3d-score-card strong { font-size: 17px; }
+  .court3d-resource-bars {
+    position: static;
+    top: auto;
+    left: auto;
+    width: auto;
+    min-width: 0;
+    transform: none;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .court3d-resource-bars > div {
+    display: grid;
+    grid-template-columns: 32px minmax(22px, 1fr);
+    align-items: center;
+    gap: 4px;
+  }
+  .court3d-resource-bars span { font-size: 5px; }
+  .court3d-resource-bars i { height: 4px; }
+  .court3d-readout { min-width: 0; gap: 2px; padding: 4px 5px; }
+  .court3d-readout > b { font-size: 6px; }
+  .court3d-readout > span { max-width: 105px; font-size: 5px; }
+  .court3d-help-toggle {
+    min-width: 56px;
+    min-height: 27px;
+    padding: 0 6px;
+    font-size: 5px;
+  }
+  .court3d-mobile {
+    left: 14px;
+    right: 14px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .court3d-joystick { width: 84px; height: 84px; }
+  .court3d-stick-knob { width: 38px; height: 38px; }
+  .court3d-joystick small { bottom: 9px; font-size: 5px; }
+  .court3d-handle-stick { width: 60px; height: 60px; }
+  .court3d-handle-knob { width: 29px; height: 29px; }
+  .court3d-handle-stick small { bottom: 7px; font-size: 5px; }
+  .court3d-mobile-actions {
+    grid-template-columns: repeat(3, 43px);
+    grid-template-rows: repeat(3, 31px);
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9px;
+  }
+  .court3d-mobile-actions button {
+    width: 43px;
+    height: 31px;
+    border-radius: 7px;
+    font-size: 5px;
+  }
+  .court3d-mobile-actions .court3d-action-shoot {
+    width: 47px;
+    height: 47px;
+    font-size: 6px;
+  }
+  .court3d-screen[data-input-mode="touch"] .court3d-controls-legend { display: none !important; }
+  .court3d-footnote { display: none; }
+  .court3d-shot-meter {
+    top: 122px;
+    width: min(270px, 52vw);
+    padding: 6px 8px;
+    border-radius: 7px;
+  }
+  .court3d-shot-meter-head { margin-bottom: 4px; }
+  .court3d-shot-meter-head span,
+  .court3d-shot-meter-head b { font-size: 6px; }
+  .court3d-tempo-meter { margin-top: 5px; }
+}
