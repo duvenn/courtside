@@ -411,12 +411,13 @@ export default function TestCourt3D({ player, onExit }) {
     };
     const launchBall=(kind,charge=.64)=>{
       if(!state.ballOwned||state.shot)return;
+      setShotResult("");
       const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
       const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
       state.jumpDuration=kind==="dunk"?.52:kind==="layup"?.48:.56;
       state.jumpPower=kind==="dunk"?.94:kind==="layup"?.78:.46;
       state.jumpTimer=state.jumpDuration;
-      state.poseHold=kind==="pass"?.32:.78;
+      state.poseHold=kind==="pass"?.32:kind==="dunk"?.56:.78;
       state.shotOrigin.set(state.x,0,state.z);
       const start=new THREE.Vector3(state.x,(kind==="dunk"?1.72:kind==="layup"?1.32:1.36)+state.jumpPower*(kind==="dunk"?.80:.72),state.z)
         .addScaledVector(right,.34*state.handSide)
