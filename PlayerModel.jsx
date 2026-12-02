@@ -195,6 +195,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
 
     let disposed = false;
     let frame = 0;
+    let pageVisible = document.visibilityState !== "hidden";
     let player = null;
     let animateRig = null;
     let mixer = null;
@@ -316,12 +317,22 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         player.position.y = Math.sin(elapsed * 1.35) * 0.012;
       }
       renderer.render(scene, camera);
-      if (!compact) frame = requestAnimationFrame(render);
+      if (!compact && pageVisible) frame = requestAnimationFrame(render);
     };
+    const onVisibilityChange = () => {
+      pageVisible = document.visibilityState !== "hidden";
+      if (pageVisible && !compact && !frame) frame = requestAnimationFrame(render);
+      else if (!pageVisible && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     render();
 
     return () => {
       disposed = true;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       cancelAnimationFrame(frame);
       observer.disconnect();
       renderer.dispose();
