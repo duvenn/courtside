@@ -196,6 +196,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
     let disposed = false;
     let frame = 0;
     let pageVisible = document.visibilityState !== "hidden";
+    let inViewport = true;
     let player = null;
     let animateRig = null;
     let mixer = null;
@@ -317,22 +318,33 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         player.position.y = Math.sin(elapsed * 1.35) * 0.012;
       }
       renderer.render(scene, camera);
-      if (!compact && pageVisible) frame = requestAnimationFrame(render);
+      if (!compact && pageVisible && inViewport) frame = requestAnimationFrame(render);
     };
-    const onVisibilityChange = () => {
-      pageVisible = document.visibilityState !== "hidden";
-      if (pageVisible && !compact && !frame) frame = requestAnimationFrame(render);
-      else if (!pageVisible && frame) {
+    const resumeRender = () => {
+      if (!compact && pageVisible && inViewport && !frame) frame = requestAnimationFrame(render);
+      else if ((!pageVisible || !inViewport) && frame) {
         cancelAnimationFrame(frame);
         frame = 0;
       }
     };
+    const onVisibilityChange = () => {
+      pageVisible = document.visibilityState !== "hidden";
+      resumeRender();
+    };
+    const intersectionObserver = !compact && "IntersectionObserver" in window
+      ? new IntersectionObserver((entries) => {
+          inViewport = entries.some((entry) => entry.isIntersecting);
+          resumeRender();
+        }, { threshold: 0.01 })
+      : null;
+    intersectionObserver?.observe(element);
     document.addEventListener("visibilitychange", onVisibilityChange);
     render();
 
     return () => {
       disposed = true;
       document.removeEventListener("visibilitychange", onVisibilityChange);
+      intersectionObserver?.disconnect();
       cancelAnimationFrame(frame);
       observer.disconnect();
       renderer.dispose();
