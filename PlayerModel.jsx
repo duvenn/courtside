@@ -198,6 +198,8 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
     let frame = 0;
     let pageVisible = document.visibilityState !== "hidden";
     let inViewport = true;
+    let rendererReleased = false;
+    let compactSnapshotCreated = false;
     let player = null;
     let animateRig = null;
     let mixer = null;
@@ -245,6 +247,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         renderer.domElement.remove();
         renderer.dispose();
         rendererReleased = true;
+        observer.disconnect();
         disposePreviewScene();
       } catch (error) {
         console.warn("Compact player snapshot failed; retaining the still WebGL preview.", error);
