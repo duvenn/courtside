@@ -261,9 +261,21 @@ export default function TestCourt3D({ player, onExit }) {
   useEffect(()=>{
     const onPointer=(event)=>{ if(event.pointerType==="touch") setInputMode("touch"); };
     const onKey=(event)=>{ if(event.isTrusted && !["Shift","Control","Alt","Meta","CapsLock","Tab"].includes(event.key)) setInputMode("keyboard"); };
+    const onGamepad=()=>setInputMode("controller");
+    const onGamepadDisconnect=()=>{
+      const connected=Array.from(navigator.getGamepads?.()||[]).some(pad=>pad&&pad.connected);
+      if(!connected)setInputMode(window.matchMedia?.("(pointer: coarse)").matches?"touch":"keyboard");
+    };
     window.addEventListener("pointerdown",onPointer,{passive:true});
     window.addEventListener("keydown",onKey);
-    return()=>{window.removeEventListener("pointerdown",onPointer);window.removeEventListener("keydown",onKey);};
+    window.addEventListener("gamepadconnected",onGamepad);
+    window.addEventListener("gamepaddisconnected",onGamepadDisconnect);
+    return()=>{
+      window.removeEventListener("pointerdown",onPointer);
+      window.removeEventListener("keydown",onKey);
+      window.removeEventListener("gamepadconnected",onGamepad);
+      window.removeEventListener("gamepaddisconnected",onGamepadDisconnect);
+    };
   },[]);
 
   useEffect(()=>{
@@ -363,6 +375,10 @@ export default function TestCourt3D({ player, onExit }) {
     },undefined,err=>console.warn("Player model failed to load in test court",err));
 
     const down=new Set();
+    const previousPadButtons=new Map();
+    let controllerPadId=null;
+    let controllerMoveActive=false;
+    let controllerHandleReady=true;
     let lastChargePaint=0;
     const beginShot=(kind="shoot")=>{
       if(!state.ballOwned||state.shot||state.isChargingShot)return;
@@ -685,6 +701,75 @@ export default function TestCourt3D({ player, onExit }) {
 
     const animate=()=>{
       const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+      const gamepads=navigator.getGamepads?Array.from(navigator.getGamepads()):[];
+      const controller=gamepads.find(pad=>pad&&pad.connected)||null;
+      if(controller){
+        if(controllerPadId!==controller.index){
+          controllerPadId=controller.index;
+          setInputMode("controller");
+        }
+        const deadzone=(value,zone=.14)=>Math.abs(value)<zone?0:Math.sign(value)*(Math.abs(value)-zone)/(1-zone);
+        const moveX=deadzone(controller.axes?.[0]||0);
+        const moveZ=deadzone(controller.axes?.[1]||0);
+        const movingStick=Math.hypot(moveX,moveZ)>.08;
+        if(movingStick&&!controllerMoveActive)state.inputYaw=state.cameraYaw;
+        state.moveX=moveX;
+        state.moveZ=moveZ;
+        controllerMoveActive=movingStick;
+        if(!movingStick)state.inputYaw=state.cameraYaw;
+        // Standard gamepad: right trigger sprints.
+        state.sprint=!!controller.buttons?.[7]?.pressed;
+
+        // Standard layout: A/Cross pass, B/Circle protect, X/Square shoot,
+        // Y/Triangle finish, LB/L1 switch hand, RB/R1 toggle controlled dribble.
+        const actions=[["q",0],["g",1],["e",2],["f",3]];
+        actions.forEach(([key,index])=>{
+          const pressed=!!controller.buttons?.[index]?.pressed;
+          const wasPressed=!!previousPadButtons.get(index);
+          if(pressed&&!wasPressed)keyDown({key,preventDefault(){}});
+          else if(!pressed&&wasPressed)keyUp({key});
+          previousPadButtons.set(index,pressed);
+        });
+        [4,5].forEach((index)=>{
+          const pressed=!!controller.buttons?.[index]?.pressed;
+          const wasPressed=!!previousPadButtons.get(index);
+          if(pressed&&!wasPressed){
+            const key=index===4?"h":" ";
+            keyDown({key,preventDefault(){}});
+            if(index===5)keyUp({key});
+          }
+          previousPadButtons.set(index,pressed);
+        });
+
+        // Right-stick flicks are discrete moves. Re-centering arms the next
+        // flick so chained dribble inputs can be made without a button menu.
+        const handleX=deadzone(controller.axes?.[2]||0,.22);
+        const handleY=deadzone(controller.axes?.[3]||0,.22);
+        const handleMagnitude=Math.hypot(handleX,handleY);
+        if(handleMagnitude<.28)controllerHandleReady=true;
+        else if(handleMagnitude>.68&&controllerHandleReady){
+          const key=Math.abs(handleX)>Math.abs(handleY)
+            ?(handleX>0?"c":"z")
+            :(handleY>0?"x":"v");
+          handleMove(key);
+          controllerHandleReady=false;
+        }
+      }else if(controllerPadId!==null){
+        previousPadButtons.forEach((pressed,index)=>{
+          if(!pressed)return;
+          const keys={0:"q",1:"g",2:"e",3:"f",4:"h"};
+          if(keys[index])keyUp({key:keys[index]});
+        });
+        previousPadButtons.clear();
+        controllerPadId=null;
+        controllerMoveActive=false;
+        controllerHandleReady=true;
+        state.moveX=0;
+        state.moveZ=0;
+        state.sprint=false;
+        state.inputYaw=state.cameraYaw;
+        setInputMode(window.matchMedia?.("(pointer: coarse)").matches?"touch":"keyboard");
+      }
       const forward=(down.has("w")||down.has("arrowup")?1:0)-(down.has("s")||down.has("arrowdown")?1:0)-state.moveZ;
       const sideways=(down.has("d")||down.has("arrowright")?1:0)-(down.has("a")||down.has("arrowleft")?1:0)+state.moveX;
       const shotPlant=(state.isChargingShot&&state.shotKind!=="layup")||(state.shot&&(state.shotKind==="shoot"||state.shotKind==="pass"));
@@ -1235,7 +1320,13 @@ export default function TestCourt3D({ player, onExit }) {
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
     {help&&<div className="court3d-controls-legend">
-      {inputMode==="touch"?<>
+      {inputMode==="controller"?<>
+        <span><b>LEFT STICK</b> MOVE</span><span><b>RT / R2</b> SPRINT</span>
+        <span><b>RIGHT STICK FLICK</b> HANDLE</span><span><b>X / □ HOLD</b> SHOOT · RELEASE</span>
+        <span><b>Y / △</b> FINISH</span><span><b>A / ✕</b> PASS</span>
+        <span><b>B / ○ HOLD</b> PROTECT</span><span><b>LB / L1</b> SWITCH HAND</span>
+        <span><b>RB / R1</b> SIZE-UP</span>
+      </>:inputMode==="touch"?<>
         <span><b>LEFT STICK</b> MOVE · HOLD SPRINT TO BURST</span>
         <span><b>RIGHT STICK LEFT / RIGHT</b> HAND-DEPENDENT HESI OR CROSS</span>
         <span><b>RIGHT STICK UP / DOWN</b> STEPBACK OR HALF SPIN</span>
