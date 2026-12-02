@@ -318,7 +318,7 @@ export default function TestCourt3D({ player, onExit }) {
     const fallback=createFallbackCourtPlayer(player);
     playerGroup.add(fallback);
     const ball=makeBall(); scene.add(ball);
-    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,gatherApproachSpeed:0,gatherStridePhase:0,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,cutTimer:0,cutSign:0,adrenaline:100,stamina:100,score:0,netPulse:0,netKickX:0,netKickZ:0,netContact:false,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
+    const state={x:0,z:5,vx:0,vz:0,heading:Math.PI,attackDirection:1,cameraSide:1,cameraYaw:Math.PI,inputYaw:Math.PI,dribble:false,dribbleMode:false,handSide:1,crossFrom:1,crossTo:-1,crossTimer:0,crossDuration:.38,moveType:"",moveTimer:0,burstTimer:0,spinTimer:0,spinStart:0,spinAngle:Math.PI,moveHistory:[],lastDribbleKey:"",lastDribbleAt:0,shot:false,looseBall:false,shotTime:0,shotKind:"shoot",shotScored:false,shotQuality:1,shotOrigin:new THREE.Vector3(),shotCharge:0,chargeStart:0,isChargingShot:false,gatherApproachSpeed:0,gatherStridePhase:0,previousBallY:0,jumpTimer:0,jumpDuration:.56,jumpPower:.48,poseHold:0,cutTimer:0,cutSign:0,adrenaline:100,stamina:100,score:0,netPulse:0,netKickX:0,netKickZ:0,netContact:false,ballVelocity:new THREE.Vector3(),ballOwned:true,moveX:0,moveZ:0,sprint:false,protect:false,anim:"",pose:"idle",poseTime:0};
     gameRef.current={state,scene,camera,playerGroup};
     const initialPortrait=host.clientWidth/Math.max(1,host.clientHeight)<.82;
     const initialDistance=initialPortrait?11:8.3;
@@ -519,8 +519,11 @@ export default function TestCourt3D({ player, onExit }) {
       state.poseTime=0;
       if(state.sprint||down.has("shift")){
         const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
-        state.vx+=forward.x*1.5;
-        state.vz+=forward.z*1.5;
+        // 2K-style move-then-burst: a handle input creates a short acceleration
+        // window when the player immediately commits to the left-stick drive.
+        state.burstTimer=.42;
+        state.vx+=forward.x*1.05;
+        state.vz+=forward.z*1.05;
       }
       const labels={"behind-back":"BEHIND THE BACK","explosive":"EXPLOSIVE CROSS","tween":"BETWEEN THE LEGS","double":"DOUBLE CROSSOVER","misdirection":"MISDIRECTION"};
       setAction(labels[style]||"CROSSOVER");
@@ -846,7 +849,9 @@ export default function TestCourt3D({ player, onExit }) {
       state.dribble=state.ballOwned&&!state.isChargingShot&&(moving||state.dribbleMode);
       if(state.dribble&&!wasDribbling&&state.pose==="idle")state.pose="dribble";
       if(!state.dribble&&wasDribbling&&state.pose==="dribble")state.pose="idle";
-      const speed=state.protect?2.35:sprint?7.15:4.2;
+      if(state.burstTimer>0)state.burstTimer=Math.max(0,state.burstTimer-dt);
+      const burstActive=state.burstTimer>0&&moving&&!state.protect;
+      const speed=state.protect?2.35:(sprint?7.15:4.2)*(burstActive?1.18:1);
       const len=Math.hypot(sideways,forward)||1;
       const inputRightX=Math.cos(state.inputYaw),inputRightZ=-Math.sin(state.inputYaw);
       const inputForwardX=-Math.sin(state.inputYaw),inputForwardZ=-Math.cos(state.inputYaw);
