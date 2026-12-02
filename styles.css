@@ -1252,20 +1252,3 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   pointer-events:none;
   user-select:none;
 }
-.player-model-loading {
-  display:grid;
-  place-items:center;
-  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.01));
-}
-.player-model-loading span {
-  width:22px;
-  height:22px;
-  border:2px solid rgba(255,255,255,.18);
-  border-top-color:rgba(228,67,62,.9);
-  border-radius:50%;
-  animation:courtside-preview-spin .8s linear infinite;
-}
-@keyframes courtside-preview-spin { to { transform:rotate(360deg); } }
-@media(prefers-reduced-motion:reduce) {
-  .player-model-loading span { animation:none; border-color:rgba(255,255,255,.28); }
-}
