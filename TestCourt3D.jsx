@@ -1426,11 +1426,11 @@ export default function TestCourt3D({ player, onExit }) {
       <div className="court3d-readout"><b>{status}</b><span>{action}</span></div>
       <button className="court3d-help-toggle" onClick={()=>setHelp(v=>!v)}>CONTROLS {help?"−":"+"}</button>
     </div>
-    <div className="court3d-shot-meter" data-result={shotResult}>
+    {(shotMeter > 0 || shotResult) && <div className="court3d-shot-meter" data-result={shotResult}>
       <div className="court3d-shot-meter-head"><span>RELEASE TIMING</span><b>{shotResult||"HOLD · RELEASE"}</b></div>
       <div className="court3d-shot-meter-track"><i style={{width:`${Math.round(shotMeter*100)}%`}}/><span/></div>
       <div className="court3d-tempo-meter"><span>SHOT TEMPO</span><i><b style={{width:`${shotTempo}%`}}/></i><strong>{shotTempo}%</strong></div>
-    </div>
+    </div>}
     <div className="court3d-stage" ref={mountRef} aria-label="Interactive 3D basketball court"/>
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
     {help&&<div className="court3d-controls-legend">
