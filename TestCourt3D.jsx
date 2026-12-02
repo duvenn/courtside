@@ -775,7 +775,7 @@ export default function TestCourt3D({ player, onExit }) {
 
         // Standard layout: A/Cross pass, B/Circle protect, X/Square shoot,
         // Y/Triangle finish, LB/L1 switch hand, RB/R1 toggle controlled dribble.
-        const actions=[["q",0],["g",1],["e",2],["f",3],["g",6]];
+        const actions=[["q",0],["g",1],["e",2],["f",3]];
         actions.forEach(([key,index])=>{
           const pressed=!!controller.buttons?.[index]?.pressed;
           const wasPressed=!!previousPadButtons.get(index);
@@ -827,7 +827,7 @@ export default function TestCourt3D({ player, onExit }) {
       }else if(controllerPadId!==null){
         previousPadButtons.forEach((pressed,index)=>{
           if(!pressed)return;
-          const keys={0:"q",1:"g",2:"e",3:"f",4:"h",6:"g"};
+          const keys={0:"q",1:"g",2:"e",3:"f",4:"h"};
           if(keys[index])keyUp({key:keys[index]});
         });
         previousPadButtons.clear();
@@ -1404,7 +1404,7 @@ export default function TestCourt3D({ player, onExit }) {
         <span><b>RT + DIRECTION</b> EXPLOSIVE MOVE VARIANTS</span>
         <span><b>X / □ HOLD</b> SHOOT · RELEASE</span>
         <span><b>Y / △</b> LAYUP / STANDING DUNK · <b>RT + Y/△</b> DRIVING DUNK</span>
-        <span><b>A / ✕</b> PASS · <b>B / ○ HOLD</b> PROTECT</span>
+        <span><b>A / ✕</b> PASS · <b>B / ○ HOLD</b> PROTECT · <b>LT/L2</b> RESERVED</span>
         <span><b>LB / L1</b> SWITCH HAND · <b>RB / R1</b> SIZE-UP</span>
       </>:inputMode==="touch"?<>
         <span><b>LEFT STICK</b> MOVE · HOLD SPRINT TO BURST</span>
