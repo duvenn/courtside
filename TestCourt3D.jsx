@@ -441,6 +441,14 @@ export default function TestCourt3D({ player, onExit }) {
         target.y=1.25;
         flightTime=.62;
         setShotTempo(100);
+      }else if(kind==="dunk"){
+        // A dunk is a direct finish animation, not a jump-shot timing check.
+        target=new THREE.Vector3(0,3.02,state.attackDirection*12.72);
+        flightTime=.46;
+        quality=1;
+        timingQuality=1;
+        tempoQuality=1;
+        setShotTempo(100);
       }else{
         // Courtside's two-part release model: hold duration controls timing,
         // while approach pace + foot-plant phase control shot tempo. They are
@@ -456,8 +464,8 @@ export default function TestCourt3D({ player, onExit }) {
         setShotTempo(Math.round(tempoQuality*100));
         const distance=Math.hypot(state.x,state.z-state.attackDirection*12.72);
         const aimError=(1-quality)*.54;
-        target=new THREE.Vector3(state.handSide*aimError,kind==="dunk"?3.02:3.02,state.attackDirection*12.72);
-        flightTime=kind==="dunk"?.46:THREE.MathUtils.clamp(distance/(kind==="layup"?8.8:8.25),kind==="layup"?.58:.82,kind==="layup"?1.12:1.52);
+        target=new THREE.Vector3(state.handSide*aimError,3.02,state.attackDirection*12.72);
+        flightTime=THREE.MathUtils.clamp(distance/(kind==="layup"?8.8:8.25),kind==="layup"?.58:.82,kind==="layup"?1.12:1.52);
       }
       state.pose=kind==="pass"?"pass":kind==="dunk"?"dunk":kind==="layup"?"layup":"shoot";
       state.poseTime=0;
@@ -1363,7 +1371,7 @@ export default function TestCourt3D({ player, onExit }) {
       {inputMode==="controller"?<>
         <span><b>LEFT STICK</b> MOVE</span><span><b>RT / R2</b> SPRINT</span>
         <span><b>RIGHT STICK FLICK</b> HANDLE</span><span><b>X / □ HOLD</b> SHOOT · RELEASE</span>
-        <span><b>Y / △</b> FINISH</span><span><b>A / ✕</b> PASS</span>
+        <span><b>Y / △</b> FINISH · <b>RT/R2 + Y/△</b> DUNK</span><span><b>A / ✕</b> PASS</span>
         <span><b>B / ○ HOLD</b> PROTECT</span><span><b>LB / L1</b> SWITCH HAND</span>
         <span><b>RB / R1</b> SIZE-UP</span>
       </>:inputMode==="touch"?<>
@@ -1380,7 +1388,8 @@ export default function TestCourt3D({ player, onExit }) {
         <span><b>V → C/Z</b> DOUBLE TWEEN · <b>C ↔ Z</b> TWEEN</span><span><b>X / X×2</b> STEPBACK / SNATCH</span>
         <span><b>V / V×2</b> HALF SPIN / SHAMMGOD</span><span><b>SHIFT + LATERAL + V</b> CURRY SLIDE</span>
         <span><b>SHIFT + LATERAL + C/Z</b> MISDIRECTION</span><span><b>Z-X-C / C-X-Z</b> COMBO SPIN</span>
-        <span><b>G</b> PROTECT · <b>H</b> SWITCH · HOLD E SHOOT · F FINISH · Q PASS</span>
+        <span><b>HOLD E</b> SHOOT / DRIVE LAYUP · <b>SHIFT + SPACE</b> DUNK</span>
+        <span><b>F</b> FINISH · <b>G</b> PROTECT · <b>H</b> SWITCH · <b>Q</b> PASS</span>
       </>}
     </div>}
     <div className="court3d-mobile">
