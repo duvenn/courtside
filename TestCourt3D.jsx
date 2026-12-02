@@ -775,7 +775,7 @@ export default function TestCourt3D({ player, onExit }) {
 
         // Standard layout: A/Cross pass, B/Circle protect, X/Square shoot,
         // Y/Triangle finish, LB/L1 switch hand, RB/R1 toggle controlled dribble.
-        const actions=[["q",0],["g",1],["e",2],["f",3]];
+        const actions=[["q",0],["g",1],["e",2],["f",3],["g",6]];
         actions.forEach(([key,index])=>{
           const pressed=!!controller.buttons?.[index]?.pressed;
           const wasPressed=!!previousPadButtons.get(index);
@@ -801,6 +801,20 @@ export default function TestCourt3D({ player, onExit }) {
         const controllerActivity=controller.buttons?.some(button=>button.pressed)
           ||(controller.axes||[]).some(axis=>Math.abs(axis)>.24);
         if(controllerActivity)setInputMode("controller");
+
+        // Practical's current reference supports both D-pad sequences and
+        // right-stick gestures. Handle each D-pad press edge once so rapid
+        // sequences feed the same move-history buffer as keyboard inputs.
+        const dpadMoves=[[12,"v"],[13,"x"],[14,"z"],[15,"c"]];
+        dpadMoves.forEach(([index,key])=>{
+          const pressed=!!controller.buttons?.[index]?.pressed;
+          const wasPressed=!!previousPadButtons.get(index);
+          if(pressed&&!wasPressed)handleMove(key);
+          previousPadButtons.set(index,pressed);
+        });
+
+        // Right-stick flicks are the alternate move path. Holding RT while
+        // combining left-stick direction converts compatible moves to bursts.
         const handleMagnitude=Math.hypot(handleX,handleY);
         if(handleMagnitude<.28)controllerHandleReady=true;
         else if(handleMagnitude>.68&&controllerHandleReady){
@@ -813,7 +827,7 @@ export default function TestCourt3D({ player, onExit }) {
       }else if(controllerPadId!==null){
         previousPadButtons.forEach((pressed,index)=>{
           if(!pressed)return;
-          const keys={0:"q",1:"g",2:"e",3:"f",4:"h"};
+          const keys={0:"q",1:"g",2:"e",3:"f",4:"h",6:"g"};
           if(keys[index])keyUp({key:keys[index]});
         });
         previousPadButtons.clear();
@@ -1385,11 +1399,13 @@ export default function TestCourt3D({ player, onExit }) {
     {renderError&&<div className="court3d-render-error" role="alert"><b>COURTSIDE 3D UNAVAILABLE</b><span>{renderError}</span></div>}
     {help&&<div className="court3d-controls-legend">
       {inputMode==="controller"?<>
-        <span><b>LEFT STICK</b> MOVE</span><span><b>RT / R2</b> SPRINT</span>
-        <span><b>RIGHT STICK FLICK</b> HANDLE</span><span><b>X / □ HOLD</b> SHOOT · RELEASE</span>
-        <span><b>Y / △</b> LAYUP / STANDING DUNK · <b>RT/R2 + Y/△</b> DRIVING DUNK</span><span><b>A / ✕</b> PASS</span>
-        <span><b>B / ○ HOLD</b> PROTECT</span><span><b>LB / L1</b> SWITCH HAND</span>
-        <span><b>RB / R1</b> SIZE-UP</span>
+        <span><b>LEFT STICK</b> MOVE · <b>RT / R2</b> SPRINT</span>
+        <span><b>D-PAD OR RIGHT STICK</b> DRIBBLE · SEQUENCE INPUTS CHAIN</span>
+        <span><b>RT + DIRECTION</b> EXPLOSIVE MOVE VARIANTS</span>
+        <span><b>X / □ HOLD</b> SHOOT · RELEASE</span>
+        <span><b>Y / △</b> LAYUP / STANDING DUNK · <b>RT + Y/△</b> DRIVING DUNK</span>
+        <span><b>A / ✕</b> PASS · <b>B / ○ HOLD</b> PROTECT</span>
+        <span><b>LB / L1</b> SWITCH HAND · <b>RB / R1</b> SIZE-UP</span>
       </>:inputMode==="touch"?<>
         <span><b>LEFT STICK</b> MOVE · HOLD SPRINT TO BURST</span>
         <span><b>RIGHT STICK LEFT / RIGHT</b> HAND-DEPENDENT HESI OR CROSS</span>
