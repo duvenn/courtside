@@ -1385,6 +1385,12 @@ export default function TestCourt3D({ player, onExit }) {
     const knob=e.currentTarget.querySelector(".court3d-handle-knob");
     if(knob)knob.style.transform="translate(0,0)";
   };
+  const cancelHandleStick=(e)=>{
+    const g=gameRef.current;
+    if(g){g.state.handleX=0;g.state.handleY=0;}
+    const knob=e.currentTarget.querySelector(".court3d-handle-knob");
+    if(knob)knob.style.transform="translate(0,0)";
+  };
   const startHoldAction=(e,key)=>{
     e.currentTarget.setPointerCapture(e.pointerId);
     actionDown(key);
@@ -1438,7 +1444,7 @@ export default function TestCourt3D({ player, onExit }) {
         <span className="court3d-stick-knob"/><small>MOVE</small>
       </div>
       <div className="court3d-right-controls">
-        <div className="court3d-handle-stick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveHandleStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveHandleStick(e);}} onPointerUp={releaseHandleStick} onPointerCancel={releaseHandleStick}>
+        <div className="court3d-handle-stick" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);moveHandleStick(e);}} onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))moveHandleStick(e);}} onPointerUp={releaseHandleStick} onPointerCancel={cancelHandleStick}>
           <span className="court3d-handle-knob"/><small>HANDLE</small>
         </div>
         <div className="court3d-mobile-actions">
