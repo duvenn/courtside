@@ -192,6 +192,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
   useEffect(() => {
     const element = host.current;
     if (!element) return;
+    element.replaceChildren();
 
     let disposed = false;
     let frame = 0;
@@ -209,7 +210,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
 
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !compact, preserveDrawingBuffer: compact });
     } catch (error) {
       console.error("Courtside WebGL unavailable:", error);
       element.classList.add("player-model-unavailable");
@@ -217,6 +218,38 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const disposePreviewScene = () => {
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+          materials.forEach((mat) => {
+            if (mat.map) mat.map.dispose();
+            mat.dispose();
+          });
+        }
+      });
+      scene.clear();
+    };
+    const finalizeCompactSnapshot = () => {
+      if (!compact || compactSnapshotCreated || disposed || rendererReleased) return;
+      renderer.render(scene, camera);
+      try {
+        const image = document.createElement("img");
+        image.className = "player-model-snapshot";
+        image.alt = "";
+        image.decoding = "async";
+        image.src = renderer.domElement.toDataURL("image/png");
+        element.replaceChildren(image);
+        compactSnapshotCreated = true;
+        renderer.domElement.remove();
+        renderer.dispose();
+        rendererReleased = true;
+        disposePreviewScene();
+      } catch (error) {
+        console.warn("Compact player snapshot failed; retaining the still WebGL preview.", error);
+      }
+    };
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = !compact;
@@ -298,13 +331,13 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         } else if (!compact) {
           animateRig = createCourtsideIdle(player);
         }
-        // Compact cards are thumbnails, not separate live athletes. Draw their
-        // loaded rig once; only the large hero player keeps a continuous mixer.
-        if (compact) renderer.render(scene, camera);
+        // Compact cards are captured after the real rig and cosmetics are ready.
+        if (compact) finalizeCompactSnapshot();
       },
       undefined,
       (error) => {
         console.warn("Courtside rig unavailable; keeping local player fallback.", error);
+        if (compact) finalizeCompactSnapshot();
       }
     );
 
@@ -317,7 +350,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         player.rotation.y = Math.sin(elapsed * 0.32) * 0.018;
         player.position.y = Math.sin(elapsed * 1.35) * 0.012;
       }
-      renderer.render(scene, camera);
+      if (!rendererReleased) renderer.render(scene, camera);
       if (!compact && pageVisible && inViewport) frame = requestAnimationFrame(render);
     };
     const resumeRender = () => {
@@ -347,18 +380,11 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
       intersectionObserver?.disconnect();
       cancelAnimationFrame(frame);
       observer.disconnect();
-      renderer.dispose();
-      if (renderer.domElement.parentNode === element) element.removeChild(renderer.domElement);
-      scene.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
-          materials.forEach((mat) => {
-            if (mat.map) mat.map.dispose();
-            mat.dispose();
-          });
-        }
-      });
+      if (!rendererReleased) {
+        renderer.dispose();
+        if (renderer.domElement.parentNode === element) element.removeChild(renderer.domElement);
+      }
+      if (!compactSnapshotCreated) disposePreviewScene();
     };
   }, [compact, skinTone, jerseyNumber, hairColor, hairStyle, jerseyColor, shortsColor, shoeColor, sockColor]);
 
