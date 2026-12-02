@@ -676,20 +676,20 @@ export default function TestCourt3D({ player, onExit }) {
         setAction("SHOT CANCELLED · PLAY ON");
       }
       if(key===" "){
-        if(state.sprint||down.has("shift")){
-          const hoopZ=state.attackDirection*12.72;
-          const distance=Math.hypot(state.x,state.z-hoopZ);
-          const speed=Math.hypot(state.vx,state.vz);
-          const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
-          const toHoop=new THREE.Vector3(-state.x,0,hoopZ-state.z);
-          const attacking=toHoop.length()>.001&&forward.dot(toHoop.normalize())>.38;
-          if(distance<4.25&&(speed<.75?distance<2.15:attacking)){
-            state.gatherApproachSpeed=speed;
-            state.gatherStridePhase=clock.elapsedTime*12;
-            launchBall("dunk");
-          }else{
-            setAction("DUNK ATTEMPT · GET CLOSER AND DRIVE AT THE RIM");
-          }
+        const hoopZ=state.attackDirection*12.72;
+        const distance=Math.hypot(state.x,state.z-hoopZ);
+        const speed=Math.hypot(state.vx,state.vz);
+        const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
+        const toHoop=new THREE.Vector3(-state.x,0,hoopZ-state.z);
+        const attacking=toHoop.length()>.001&&forward.dot(toHoop.clone().normalize())>.30;
+        const standingDunk=distance<2.15&&speed<.85&&attacking;
+        const drivingDunk=(state.sprint||down.has("shift"))&&distance<4.25&&speed>.75&&attacking;
+        if(standingDunk||drivingDunk){
+          state.gatherApproachSpeed=speed;
+          state.gatherStridePhase=clock.elapsedTime*12;
+          launchBall("dunk");
+        }else if(state.sprint||down.has("shift")){
+          setAction("DUNK ATTEMPT · GET CLOSER AND DRIVE AT THE RIM");
         }else{
           state.dribbleMode=!state.dribbleMode;
           if(state.ballOwned&&!state.dribbleMode)state.pose="idle";
@@ -701,7 +701,9 @@ export default function TestCourt3D({ player, onExit }) {
         const hoopZ=state.attackDirection*12.72;
         const distance=Math.hypot(state.x,state.z-hoopZ);
         const speed=Math.hypot(state.vx,state.vz);
-        if((state.sprint||down.has("shift"))&&distance<4.25&&speed>.75){
+        const standingDunk=distance<2.15&&speed<.85;
+        const drivingDunk=(state.sprint||down.has("shift"))&&distance<4.25&&speed>.75;
+        if(standingDunk||drivingDunk){
           state.gatherApproachSpeed=speed;
           state.gatherStridePhase=clock.elapsedTime*12;
           launchBall("dunk");
@@ -1375,7 +1377,7 @@ export default function TestCourt3D({ player, onExit }) {
       {inputMode==="controller"?<>
         <span><b>LEFT STICK</b> MOVE</span><span><b>RT / R2</b> SPRINT</span>
         <span><b>RIGHT STICK FLICK</b> HANDLE</span><span><b>X / □ HOLD</b> SHOOT · RELEASE</span>
-        <span><b>Y / △</b> FINISH · <b>RT/R2 + Y/△</b> DUNK</span><span><b>A / ✕</b> PASS</span>
+        <span><b>Y / △</b> LAYUP / STANDING DUNK · <b>RT/R2 + Y/△</b> DRIVING DUNK</span><span><b>A / ✕</b> PASS</span>
         <span><b>B / ○ HOLD</b> PROTECT</span><span><b>LB / L1</b> SWITCH HAND</span>
         <span><b>RB / R1</b> SIZE-UP</span>
       </>:inputMode==="touch"?<>
@@ -1392,7 +1394,7 @@ export default function TestCourt3D({ player, onExit }) {
         <span><b>V → C/Z</b> DOUBLE TWEEN · <b>C ↔ Z</b> TWEEN</span><span><b>X / X×2</b> STEPBACK / SNATCH</span>
         <span><b>V / V×2</b> HALF SPIN / SHAMMGOD</span><span><b>SHIFT + LATERAL + V</b> CURRY SLIDE</span>
         <span><b>SHIFT + LATERAL + C/Z</b> MISDIRECTION</span><span><b>Z-X-C / C-X-Z</b> COMBO SPIN</span>
-        <span><b>HOLD E</b> SHOOT / DRIVE LAYUP · <b>SHIFT + SPACE</b> DUNK</span>
+        <span><b>HOLD E</b> SHOOT / DRIVE LAYUP · <b>SPACE</b> STANDING DUNK · <b>SHIFT + SPACE</b> DRIVING DUNK</span>
         <span><b>F</b> FINISH · <b>G</b> PROTECT · <b>H</b> SWITCH · <b>Q</b> PASS</span>
       </>}
     </div>}
