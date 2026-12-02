@@ -213,11 +213,11 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
       element.classList.add("player-model-unavailable");
       return () => element.classList.remove("player-model-unavailable");
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.enabled = !compact;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     element.appendChild(renderer.domElement);
 
@@ -292,9 +292,13 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
           const idle = gltf.animations.find((clip) => /idle|standing/i.test(clip.name)) || gltf.animations[0];
           activeAction = mixer.clipAction(idle);
           activeAction.play();
-        } else {
+          mixer.update(1 / 60);
+        } else if (!compact) {
           animateRig = createCourtsideIdle(player);
         }
+        // Compact cards are thumbnails, not separate live athletes. Draw their
+        // loaded rig once; only the large hero player keeps a continuous mixer.
+        if (compact) renderer.render(scene, camera);
       },
       undefined,
       (error) => {
@@ -307,12 +311,12 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
       const elapsed = clock.elapsedTime;
       if (mixer) mixer.update(delta);
       else if (animateRig) animateRig(elapsed);
-      if (player === fallbackPlayer) {
+      if (player === fallbackPlayer && !compact) {
         player.rotation.y = Math.sin(elapsed * 0.32) * 0.018;
         player.position.y = Math.sin(elapsed * 1.35) * 0.012;
       }
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(render);
+      if (!compact) frame = requestAnimationFrame(render);
     };
     render();
 
