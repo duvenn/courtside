@@ -32,16 +32,54 @@ const NAV = [
 
 const DEFAULT_PLAYER = { name: "ROOKIE", position: "PG", skinTone: "#805640", hairColor: "#171514", hairStyle: "short-curls", jerseyNumber: "23", jerseyColor: "#b92f32", shortsColor: "#171c22", shoeColor: "#f3f1eb", sockColor: "#f4f0e8", overall: 68, coins: 1200 };
 function makeId() { return globalThis.crypto?.randomUUID?.() || "profile-" + Date.now() + "-" + Math.random().toString(36).slice(2); }
+function normalizePlayer(candidate = {}) {
+  const source = candidate && typeof candidate === "object" ? candidate : {};
+  const merged = { ...DEFAULT_PLAYER, ...source };
+  const boundedNumber = (value, fallback, min, max) => {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? Math.max(min, Math.min(max, parsed)) : fallback;
+  };
+  const safeColor = (value, fallback) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+  const rawName = typeof merged.name === "string" ? merged.name.trim() : "ROOKIE";
+  return {
+    ...merged,
+    name: rawName.slice(0, 14).toUpperCase() || "ROOKIE",
+    position: ["PG", "SG", "SF", "PF", "C"].includes(merged.position) ? merged.position : "PG",
+    skinTone: safeColor(merged.skinTone, DEFAULT_PLAYER.skinTone),
+    hairColor: safeColor(merged.hairColor, DEFAULT_PLAYER.hairColor),
+    hairStyle: ["short-curls", "waves", "buzz"].includes(merged.hairStyle) ? merged.hairStyle : DEFAULT_PLAYER.hairStyle,
+    jerseyNumber: String(boundedNumber(merged.jerseyNumber, 23, 0, 99)),
+    jerseyColor: safeColor(merged.jerseyColor, DEFAULT_PLAYER.jerseyColor),
+    shortsColor: safeColor(merged.shortsColor, DEFAULT_PLAYER.shortsColor),
+    shoeColor: safeColor(merged.shoeColor, DEFAULT_PLAYER.shoeColor),
+    sockColor: safeColor(merged.sockColor, DEFAULT_PLAYER.sockColor),
+    overall: boundedNumber(merged.overall, 68, 1, 99),
+    coins: boundedNumber(merged.coins, 1200, 0, 999999999)
+  };
+}
 function getSavedProfiles() {
   try {
     const raw = JSON.parse(localStorage.getItem("courtside-profiles") || "null");
-    if (raw?.profiles?.length) return { profiles: raw.profiles, activeId: raw.activeId || raw.profiles[0].id };
+    if (Array.isArray(raw?.profiles) && raw.profiles.length) {
+      const profiles = raw.profiles
+        .filter(profile => profile && typeof profile === "object")
+        .map((profile, index) => ({
+          ...profile,
+          id: typeof profile.id === "string" && profile.id ? profile.id : makeId(),
+          label: typeof profile.label === "string" && profile.label.trim() ? profile.label.trim().slice(0, 20) : "PLAYER " + (index + 1),
+          player: normalizePlayer(profile.player)
+        }));
+      if (profiles.length) {
+        const activeId = profiles.some(profile => profile.id === raw.activeId) ? raw.activeId : profiles[0].id;
+        return { profiles, activeId };
+      }
+    }
     const legacy = JSON.parse(localStorage.getItem("courtside-save") || "null");
-    const player = legacy?.player ? { ...DEFAULT_PLAYER, ...legacy.player } : { ...DEFAULT_PLAYER };
+    const player = normalizePlayer(legacy?.player);
     const profile = { id: makeId(), label: player.name === "ROOKIE" ? "PLAYER 1" : player.name, player };
     return { profiles: [profile], activeId: profile.id };
   } catch {
-    const profile = { id: makeId(), label: "PLAYER 1", player: { ...DEFAULT_PLAYER } };
+    const profile = { id: makeId(), label: "PLAYER 1", player: normalizePlayer() };
     return { profiles: [profile], activeId: profile.id };
   }
 }
@@ -108,13 +146,13 @@ function App() {
   const openCareer = () => { setDraftName(player.name === "ROOKIE" ? "" : player.name); setDraftPosition(player.position || "PG"); setDraftSkinTone(player.skinTone || "#805640"); setDraftHairColor(player.hairColor || "#171514"); setDraftHairStyle(player.hairStyle || "short-curls"); setDraftJerseyNumber(String(player.jerseyNumber || "23")); setDraftJerseyColor(player.jerseyColor || "#b92f32"); setDraftShortsColor(player.shortsColor || "#171c22"); setDraftShoeColor(player.shoeColor || "#f3f1eb"); setDraftSockColor(player.sockColor || "#f4f0e8"); setCareerOpen(true); setMenuOpen(false); };
   const savePlayer = (event) => {
     event.preventDefault();
-    const next = { ...player, name: draftName.trim().toUpperCase().slice(0, 14) || "ROOKIE", position: draftPosition, skinTone: draftSkinTone, hairColor: draftHairColor, hairStyle: draftHairStyle, jerseyNumber: draftJerseyNumber, jerseyColor: draftJerseyColor, shortsColor: draftShortsColor, shoeColor: draftShoeColor, sockColor: draftSockColor, overall: player.overall || 68, coins: player.coins || 1200 };
+    const next = normalizePlayer({ ...player, name: draftName.trim().toUpperCase().slice(0, 14) || "ROOKIE", position: draftPosition, skinTone: draftSkinTone, hairColor: draftHairColor, hairStyle: draftHairStyle, jerseyNumber: draftJerseyNumber, jerseyColor: draftJerseyColor, shortsColor: draftShortsColor, shoeColor: draftShoeColor, sockColor: draftSockColor });
     setPlayer(next);
     setSavedProfiles(current => ({ ...current, profiles: current.profiles.map(profile => profile.id === current.activeId ? { ...profile, label: next.name === "ROOKIE" ? profile.label : next.name, player: next } : profile) }));
     setCareerOpen(false);
   };
 
-  const switchProfile = (profile) => { setSavedProfiles(current => ({ ...current, activeId: profile.id })); setPlayer(profile.player); setProfileOpen(false); setCareerOpen(false); };
+  const switchProfile = (profile) => { setSavedProfiles(current => ({ ...current, activeId: profile.id })); setPlayer(normalizePlayer(profile.player)); setProfileOpen(false); setCareerOpen(false); };
   const createProfile = () => {
     const profile = { id: makeId(), label: "PLAYER " + (savedProfiles.profiles.length + 1), player: { ...DEFAULT_PLAYER } };
     setSavedProfiles(current => ({ profiles: [...current.profiles, profile], activeId: profile.id }));
