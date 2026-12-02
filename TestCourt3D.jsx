@@ -4,7 +4,7 @@ import { addPlayerAppearance } from "./playerAppearance.js";
 import { createFallbackCourtPlayer } from "./PlayerModel.jsx";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const MODEL_URL = "/models/courtside-player.glb";
+const MODEL_URL = `${import.meta.env.BASE_URL}models/courtside-player.glb`;
 const COURT_W = 15;
 const COURT_L = 28;
 
@@ -64,7 +64,7 @@ function makeCourt(scene, touchDevice = false) {
     hoop.rotation.y = side === 1 ? Math.PI : 0;
     court.add(hoop);
     const hoopLoader = new GLTFLoader();
-    hoopLoader.load("/models/courtside-hoop.glb", (gltf) => {
+    hoopLoader.load(`${import.meta.env.BASE_URL}models/courtside-hoop.glb`, (gltf) => {
       const model = gltf.scene;
       model.traverse((node) => {
         if (!node.isMesh) return;
@@ -334,7 +334,7 @@ export default function TestCourt3D({ player, onExit }) {
     camera.lookAt(0,1.2,state.z+initialLookAhead);
     const loader=new GLTFLoader();
     // Use a real pebbled basketball with modeled seam channels; keep the procedural ball as fallback.
-    loader.load("/models/courtside-basketball.glb",gltf=>{
+    loader.load(`${import.meta.env.BASE_URL}models/courtside-basketball.glb`,gltf=>{
       if(disposed)return;
       const model=gltf.scene;
       const bounds=new THREE.Box3().setFromObject(model);
