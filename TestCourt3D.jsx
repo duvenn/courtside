@@ -15,7 +15,7 @@ function line(points, material, parent) {
   return mesh;
 }
 
-function makeCourt(scene) {
+function makeCourt(scene, touchDevice = false) {
   const court = new THREE.Group();
   scene.add(court);
   const wood = new THREE.MeshStandardMaterial({ color: 0xb98250, roughness: 0.58, metalness: 0.01 });
@@ -318,7 +318,7 @@ export default function TestCourt3D({ player, onExit }) {
     }
     const floorShadow=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x111820,roughness:1}));
     floorShadow.rotation.x=-Math.PI/2;floorShadow.position.y=-.08;floorShadow.receiveShadow=true;scene.add(floorShadow);
-    const court=makeCourt(scene);
+    const court=makeCourt(scene,touchDevice);
 
     const playerGroup=new THREE.Group(); scene.add(playerGroup); playerRoot=playerGroup;
     const fallback=createFallbackCourtPlayer(player);
