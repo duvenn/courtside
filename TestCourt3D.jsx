@@ -787,6 +787,9 @@ export default function TestCourt3D({ player, onExit }) {
         // flick so chained dribble inputs can be made without a button menu.
         const handleX=deadzone(controller.axes?.[2]||0,.22);
         const handleY=deadzone(controller.axes?.[3]||0,.22);
+        const controllerActivity=controller.buttons?.some(button=>button.pressed)
+          ||(controller.axes||[]).some(axis=>Math.abs(axis)>.24);
+        if(controllerActivity)setInputMode("controller");
         const handleMagnitude=Math.hypot(handleX,handleY);
         if(handleMagnitude<.28)controllerHandleReady=true;
         else if(handleMagnitude>.68&&controllerHandleReady){
@@ -1381,7 +1384,7 @@ export default function TestCourt3D({ player, onExit }) {
         <span><b>FLICK COMBOS</b> C/Z → X BEHIND BACK · V → C/Z TWEEN</span>
         <span><b>DOUBLE FLICK</b> X SNATCHBACK · V SHAMMGOD</span>
         <span><b>HOLD SHOOT</b> RELEASE AT THE TOP · TAP TO PUMP FAKE</span>
-        <span><b>FINISH</b> DRIVE CLOSE TO RIM · PASS · SWITCH HAND · PROTECT</span>
+        <span><b>FINISH</b> DRIVE CLOSE · <b>SPRINT + FINISH</b> DUNK · PASS · SWITCH · PROTECT</span>
       </>:<>
         <span><b>W A S D</b> MOVE</span><span><b>SHIFT</b> SPRINT</span>
         <span><b>C / Z</b> HAND-DEPENDENT HESI / CROSS</span><span><b>C/Z → X</b> BEHIND THE BACK</span>
