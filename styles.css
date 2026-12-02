@@ -1233,3 +1233,10 @@ button:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
   }
   .court3d-controls-legend b { font-size:7px; }
 }
+
+/* A connected gamepad owns the play surface; do not cover it with touch pads. */
+.court3d-screen[data-input-mode="controller"] .court3d-mobile { display:none!important; }
+.court3d-screen[data-input-mode="controller"] .court3d-controls-legend { display:flex; }
+@media (pointer:coarse), (max-width:760px) {
+  .court3d-screen[data-input-mode="controller"] .court3d-mobile { display:none!important; }
+}
