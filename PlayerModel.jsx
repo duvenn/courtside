@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { addPlayerAppearance } from "./playerAppearance.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const PLAYER_GLB = "/models/courtside-player.glb";
+const PLAYER_GLB = `${import.meta.env.BASE_URL}models/courtside-player.glb`;
 
 function makeFallbackPlayer(skinTone = "#805640", jerseyNumber = "23", hairColor = "#171514", includeBall = true, hairStyle = "short-curls", jerseyColor = "#c93635", shortsColor = "#202a35", shoeColor = "#e8e5dc", sockColor = "#f2e9dc") {
   const group = new THREE.Group();
