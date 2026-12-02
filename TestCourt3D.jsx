@@ -761,6 +761,9 @@ export default function TestCourt3D({ player, onExit }) {
       if(controller){
         if(controllerPadId!==controller.index){
           controllerPadId=controller.index;
+          previousPadButtons.clear();
+          controllerMoveActive=false;
+          controllerHandleReady=true;
           setInputMode("controller");
         }
         const deadzone=(value,zone=.14)=>Math.abs(value)<zone?0:Math.sign(value)*(Math.abs(value)-zone)/(1-zone);
