@@ -414,8 +414,8 @@ export default function TestCourt3D({ player, onExit }) {
       setShotResult("");
       const right=new THREE.Vector3(Math.cos(state.heading),0,-Math.sin(state.heading));
       const forward=new THREE.Vector3(-Math.sin(state.heading),0,-Math.cos(state.heading));
-      state.jumpDuration=kind==="dunk"?.52:kind==="layup"?.48:.56;
-      state.jumpPower=kind==="dunk"?.94:kind==="layup"?.78:.46;
+      state.jumpDuration=kind==="dunk"?.52:kind==="layup"?.48:kind==="pass"?0:.56;
+      state.jumpPower=kind==="dunk"?.94:kind==="layup"?.78:kind==="pass"?0:.46;
       state.jumpTimer=state.jumpDuration;
       state.poseHold=kind==="pass"?.32:kind==="dunk"?.56:.78;
       state.shotOrigin.set(state.x,0,state.z);
@@ -480,7 +480,7 @@ export default function TestCourt3D({ player, onExit }) {
       state.ballOwned=false;
       state.isChargingShot=false;
       state.shotCharge=0;
-      setAction(kind==="pass"?"PASS RELEASE":kind==="dunk"?"DRIVING DUNK":quality>.92?"GREEN RELEASE · ON TEMPO":tempoQuality<.72?"OFF-TEMPO RELEASE":quality>.76?"GOOD RELEASE":"EARLY / LATE RELEASE");
+      setAction(kind==="pass"?"PASS RELEASE":kind==="dunk"?(state.dunkStyle==="standing"?"STANDING DUNK":"DRIVING DUNK"):quality>.92?"GREEN RELEASE · ON TEMPO":tempoQuality<.72?"OFF-TEMPO RELEASE":quality>.76?"GOOD RELEASE":"EARLY / LATE RELEASE");
       if(kind!=="pass")setStatus(kind==="dunk"?"FINISH":quality>.92?"GREEN":tempoQuality<.72?"OFF TEMPO":"SHOT");
       state.ballVelocity.set(
         (target.x-start.x)/flightTime,
@@ -689,6 +689,7 @@ export default function TestCourt3D({ player, onExit }) {
         const drivingDunk=(state.sprint||down.has("shift"))&&distance<4.25&&speed>.75&&attacking;
         if(standingDunk||drivingDunk){
           if(standingDunk&&!attacking)state.heading=Math.atan2(-toHoop.x,-toHoop.z);
+          state.dunkStyle=standingDunk?"standing":"driving";
           state.gatherApproachSpeed=speed;
           state.gatherStridePhase=clock.elapsedTime*12;
           launchBall("dunk");
@@ -712,6 +713,7 @@ export default function TestCourt3D({ player, onExit }) {
         const drivingDunk=(state.sprint||down.has("shift"))&&distance<4.25&&speed>.75&&attacking;
         if(standingDunk||drivingDunk){
           if(standingDunk&&!attacking)state.heading=Math.atan2(-toHoop.x,-toHoop.z);
+          state.dunkStyle=standingDunk?"standing":"driving";
           state.gatherApproachSpeed=speed;
           state.gatherStridePhase=clock.elapsedTime*12;
           launchBall("dunk");
