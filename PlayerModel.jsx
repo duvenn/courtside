@@ -242,10 +242,7 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         image.alt = "";
         image.decoding = "async";
         renderer.domElement.toBlob((blob) => {
-          if (!blob || disposed) {
-            if (blob) URL.revokeObjectURL(URL.createObjectURL(blob));
-            return;
-          }
+          if (!blob || disposed) return;
           const snapshotUrl = URL.createObjectURL(blob);
           image.onload = () => URL.revokeObjectURL(snapshotUrl);
           image.src = snapshotUrl;
