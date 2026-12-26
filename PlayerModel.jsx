@@ -241,14 +241,22 @@ export default function PlayerModel({ compact = false, skinTone = "#805640", jer
         image.className = "player-model-snapshot";
         image.alt = "";
         image.decoding = "async";
-        image.src = renderer.domElement.toDataURL("image/png");
-        element.replaceChildren(image);
-        compactSnapshotCreated = true;
-        renderer.domElement.remove();
-        renderer.dispose();
-        rendererReleased = true;
-        observer.disconnect();
-        disposePreviewScene();
+        renderer.domElement.toBlob((blob) => {
+          if (!blob || disposed) {
+            if (blob) URL.revokeObjectURL(URL.createObjectURL(blob));
+            return;
+          }
+          const snapshotUrl = URL.createObjectURL(blob);
+          image.onload = () => URL.revokeObjectURL(snapshotUrl);
+          image.src = snapshotUrl;
+          element.replaceChildren(image);
+          compactSnapshotCreated = true;
+          renderer.domElement.remove();
+          renderer.dispose();
+          rendererReleased = true;
+          observer.disconnect();
+          disposePreviewScene();
+        }, "image/png");
       } catch (error) {
         console.warn("Compact player snapshot failed; retaining the still WebGL preview.", error);
       }
